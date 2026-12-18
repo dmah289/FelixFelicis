@@ -1,0 +1,6 @@
+# Phạm vi graph: chỉ Horcrux SDK và code game của dự án; bỏ package bên thứ ba, Library, cấu hình.
+/*
+!/Assets/
+/Assets/*
+!/Assets/Horcrux/
+!/Assets/FelixFelicis/
