@@ -1,5 +1,5 @@
 ﻿using System;
-using Horcrux.Runtime.Implementations.Utilities.Common;
+using Horcrux.Runtime.Utilities.Common;
 using Horcrux.Runtime.Tweening.Easing;
 using Horcrux.Runtime.Utilities.PhysXHelper;
 using UnityEngine;
@@ -13,7 +13,8 @@ namespace FelixFelicis.FelixFelicis
         
         private void Update()
         {
-            transform.localScale = SquashStretch.GetSquashStretch(t, EaseType.OutBack, 0.6f, AxisType.Y, CoordinateSystem.XYZ);
+            float eased = Easer.Evaluate(EaseType.OutBack, t);
+            transform.localScale = SquashStretch.GetSquashStretch(eased, 0.6f, 1f, AxisType.Y, CoordinateSystem.XYZ);
         }
     }
 }
