@@ -1,0 +1,54 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -X utf8 -I -c \"import os,runpy;runpy.run_path(os.environ['CLAUDE_PROJECT_DIR']+'/Assets/Horcrux/Agent/Tools~/agent_hooks.py',run_name='__main__')\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Edit|Write|mcp__.*[Uu]nity.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -X utf8 -I -c \"import os,runpy;runpy.run_path(os.environ['CLAUDE_PROJECT_DIR']+'/Assets/Horcrux/Agent/Tools~/agent_hooks.py',run_name='__main__')\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Edit|Write|mcp__.*[Uu]nity.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -X utf8 -I -c \"import os,runpy;runpy.run_path(os.environ['CLAUDE_PROJECT_DIR']+'/Assets/Horcrux/Agent/Tools~/agent_hooks.py',run_name='__main__')\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -X utf8 -I -c \"import os,runpy;runpy.run_path(os.environ['CLAUDE_PROJECT_DIR']+'/Assets/Horcrux/Agent/Tools~/agent_hooks.py',run_name='__main__')\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "env": {
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "300000"
+  }
+}

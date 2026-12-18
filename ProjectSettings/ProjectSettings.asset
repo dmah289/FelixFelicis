@@ -830,8 +830,24 @@ PlayerSettings:
   webWasm2023: 0
   webEnableSubmoduleStrippingCompatibility: 0
   scriptingDefineSymbols:
-    Android: ODIN_INSPECTOR;ODIN_INSPECTOR_3;ODIN_INSPECTOR_3_1;ODIN_INSPECTOR_3_2;ODIN_INSPECTOR_3_3
-    Standalone: ODIN_INSPECTOR;ODIN_INSPECTOR_3;ODIN_INSPECTOR_3_1;ODIN_INSPECTOR_3_2;ODIN_INSPECTOR_3_3
+    Android: ODIN_INSPECTOR;ODIN_INSPECTOR_3;ODIN_INSPECTOR_3_1;ODIN_INSPECTOR_3_2;ODIN_INSPECTOR_3_3;MOREMOUNTAINS_NICEVIBRATIONS_INSTALLED;UNITEXT
+    EmbeddedLinux: UNITEXT
+    GameCoreScarlett: UNITEXT
+    GameCoreXboxOne: UNITEXT
+    Kepler: UNITEXT
+    LinuxHeadlessSimulation: UNITEXT
+    Nintendo Switch: UNITEXT
+    Nintendo Switch 2: UNITEXT
+    PS4: UNITEXT
+    PS5: UNITEXT
+    QNX: UNITEXT
+    Standalone: ODIN_INSPECTOR;ODIN_INSPECTOR_3;ODIN_INSPECTOR_3_1;ODIN_INSPECTOR_3_2;ODIN_INSPECTOR_3_3;UNITEXT
+    VisionOS: UNITEXT
+    WebGL: UNITEXT
+    Windows Store Apps: UNITEXT
+    XboxOne: UNITEXT
+    iPhone: UNITEXT
+    tvOS: UNITEXT
   additionalCompilerArguments: {}
   platformArchitecture: {}
   scriptingBackend:
