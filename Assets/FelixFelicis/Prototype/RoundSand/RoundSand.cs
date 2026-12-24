@@ -160,17 +160,6 @@ namespace FelixFelicis.Prototype.RoundSandSim
 
         public void Clear() => Count = 0;
 
-        public void WakeAll()
-        {
-            isAllAsleep = false;
-            for (int i = 0; i < Count; i++)
-            {
-                RoundGrain grain = grains[i];
-                grain.stillSteps = 0;
-                grains[i] = grain;
-            }
-        }
-
         /// <summary>
         /// Wakes the resting grains that lean on a wall piece which is being taken away, and through them
         /// the sand that piece carried.
