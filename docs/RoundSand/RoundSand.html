@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RoundSand: cát hạt tròn hoạt động thế nào</title>
+<style>
+:root{--bg:#0d1117;--bg2:#161b22;--bg3:#1c2333;--tx:#e6edf3;--tx2:#9aa4b0;--ac:#58a6ff;--ac2:#bc8cff;--gr:#3fb950;--or:#d29922;--rd:#f85149;--bd:#30363d;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.65 system-ui,"Segoe UI",sans-serif}
+header,nav,main,footer{max-width:920px;margin:0 auto;padding:0 20px}
+header{padding-top:48px}h1{font-size:32px;line-height:1.25;margin:0 0 12px}h2{font-size:24px;line-height:1.3;margin:0 0 14px;padding-top:10px}h3{font-size:18px;margin:28px 0 8px}
+section{padding:36px 0;border-top:1px solid var(--bd)}p{margin:0 0 14px}a{color:var(--ac)}ul,ol{padding-left:22px;margin:0 0 14px}li{margin:4px 0}
+.q{font-size:18px;color:var(--ac);line-height:1.5}
+code{font:0.88em var(--mono);background:var(--bg3);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--bg2);border:1px solid var(--bd);border-radius:8px;padding:14px 16px;overflow-x:auto;font:13px/1.55 var(--mono);margin:0 0 16px}pre .c{color:var(--tx2)}pre .k{color:var(--ac2)}pre .n{color:var(--or)}
+.src{display:block;font:12px var(--mono);color:var(--tx2);margin-bottom:4px}
+.scroll{overflow-x:auto;margin:0 0 18px}table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.5}th,td{text-align:left;vertical-align:top;padding:8px 12px;border-bottom:1px solid var(--bd)}th{color:var(--tx2);font-weight:600;white-space:nowrap}
+.eq{font:15px/1.7 var(--mono);background:var(--bg2);border-radius:8px;padding:12px 16px;margin:0 0 16px;overflow-x:auto}.eq.boxed{border:1px solid var(--gr)}
+.note{background:var(--bg2);border:1px solid var(--bd);border-radius:8px;padding:12px 16px;margin:0 0 18px;font-size:15px}.note.bad{border-color:var(--or)}
+nav ol{columns:2;column-gap:32px;font-size:15px}nav li{break-inside:avoid}nav b{display:block;color:var(--tx2);font-weight:600;font-size:13px;margin-top:8px}nav{padding-bottom:28px}
+.demo{background:var(--bg2);border:1px solid var(--bd);border-radius:10px;padding:14px;margin:0 0 20px}.demo:empty::before{content:"Demo cần JavaScript. Phần chữ và bảng quanh nó nói cùng nội dung.";color:var(--tx2);font-size:14px}
+.demo-title{font-weight:600;margin-bottom:10px}.stage canvas{display:block;width:100%;background:var(--bg);border-radius:6px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.ctrl:empty,.sliders:empty{display:none}
+button{font:14px system-ui,"Segoe UI",sans-serif;color:var(--tx);background:var(--bg3);border:1px solid var(--bd);border-radius:6px;padding:7px 13px;cursor:pointer}button:hover{border-color:var(--ac)}button.go{background:var(--ac);border-color:var(--ac);color:var(--bg);font-weight:600;min-width:68px}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px 22px;margin-top:12px;font-size:14px}
+.rng{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 46px;gap:10px;align-items:center}.rng input{width:100%;accent-color:var(--ac)}.rng b{font:13px var(--mono);text-align:right;color:var(--gr)}.rng b.off{color:var(--or)}
+.chk{display:flex;gap:8px;align-items:center}.chk input{accent-color:var(--ac);width:16px;height:16px;flex:none}
+.readout{font:13px/1.5 var(--mono);color:var(--tx2);margin-top:10px;min-height:3em}.cap{font-size:14px;color:var(--tx2);margin:6px 0 0}
+.flow{display:grid;gap:22px;margin:0 0 22px;font-size:15px}.flow>div{position:relative;background:var(--bg2);border:1px solid var(--bd);border-radius:8px;padding:10px 14px}.flow>div+div::before{content:"↓";position:absolute;top:-24px;left:50%;color:var(--tx2)}.flow .in{border-color:var(--ac)}.flow ol{margin:6px 0 0}
+.diagram{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px;font:14px var(--mono)}.diagram span{border:1px solid var(--bd);border-radius:6px;padding:5px 11px;background:var(--bg2)}.diagram i{font-style:normal;color:var(--tx2)}.diagram .hot{background:var(--or);color:var(--bg)}.diagram .cold{color:var(--ac)}
+.cells{overflow-x:auto}.cells.static{margin-bottom:16px}.cellrow{display:flex;gap:5px;align-items:center;margin:5px 0;font:14px var(--mono)}.cellrow span{width:88px;flex:none;color:var(--tx2);font-size:13px}.cellrow i{font-style:normal;flex:none;width:34px;height:32px;line-height:30px;text-align:center;border:1px solid var(--bd);border-radius:5px;background:var(--bg)}.cellrow .hi{background:var(--or);color:var(--bg)}.cellrow .ok{background:var(--gr);color:var(--bg)}.cellrow .gone{opacity:.35;text-decoration:line-through}
+footer{border-top:1px solid var(--bd);color:var(--tx2);font-size:14px;padding-top:20px;padding-bottom:48px}
+@media(max-width:640px){body{font-size:15.5px}header{padding-top:28px}h1{font-size:26px}h2{font-size:21px}nav ol{columns:1}header,nav,main,footer{padding-left:14px;padding-right:14px}.demo{padding:10px}th,td{padding:7px 9px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{:root{--bg:#fff;--bg2:#fff;--bg3:#f2f2f2;--tx:#111;--tx2:#444;--bd:#bbb}.ctrl,.sliders{display:none}section{break-inside:auto}pre,.note,.demo{break-inside:avoid}}
+</style></head><body>
+<header><h1>RoundSand: cát hạt tròn hoạt động thế nào</h1>
+<p>Đọc xong trang này bạn hiểu từng luật, từng con số trong hệ cát và đủ kiến thức để tự viết lại. Chỉ cần biết C# và Unity cơ bản. Chưa cần biết mô phỏng vật lý, Burst hay Jobs.</p>
+<p>Mỗi mục bắt đầu bằng một câu hỏi, rồi tới hình kéo thử được, rồi tới công thức và code thật. Ở demo hai ô, bên trái luôn là số của bản thật, bên phải là số bạn chỉnh. Số màu cam là số đã khác giá trị ban đầu của demo.</p></header>
+<nav aria-label="Mục lục"><h2>Mục lục</h2><ol><li><b>Tổng quan</b><a href="#s1">Hệ này làm gì</a></li><li><a href="#s2">Một khung hình đi qua những bước nào</a></li><li><b>Vật lý</b><a href="#s3">Hạt rơi, bước cố định và bước con</a></li><li><a href="#s4">Va tường</a></li><li><a href="#s5">Hai hạt chạm nhau</a></li><li><a href="#s6">Bộ giải lặp</a></li><li><a href="#s7">Tách chồng lấn</a></li><li><a href="#s8">Ma sát và góc nghỉ</a></li><li><a href="#s9">Đụn sâu: hạt nào nhường hạt nào</a></li><li><a href="#s10">Ngủ và đánh thức</a></li><li><b>Luật chơi</b><a href="#s11">Khối vỡ thành cát, mở tường</a></li><li><a href="#s12">Phễu và đếm màu</a></li><li><b>Chạy nhanh</b><a href="#s13">Lưới ô và sắp xếp hạt</a></li><li><a href="#s14">Bộ nhớ native, Burst, Jobs</a></li><li><a href="#s15">Chia dải cho nhiều nhân</a></li><li><a href="#s16">Bỏ việc thừa</a></li><li><a href="#s17">Vẽ hàng chục nghìn hạt</a></li><li><b>Tra cứu</b><a href="#s18">Bảng lỗi, bảng số, từ điển</a></li></ol></nav><main>
+<section id="s1"><h2>1 · Hệ này làm gì</h2>
+<p>Trên bàn có các khối vuông đứng nghiêng, mỗi khối một màu. Người chơi đập một khối, khối tan thành hơn một nghìn hạt cát. Cát rơi, đọng thành đụn trên lưng khối khác hoặc trong phễu, rồi chảy qua miệng phễu. Hệ đếm số hạt mỗi màu đã ra.</p>
+<div class="demo" id="d-board"></div>
+<div class="scroll"><table><tr><th>Người chơi làm</th><th>Hệ làm</th><th>Người chơi thấy</th></tr>
+<tr><td>Đập một khối</td><td>khối phồng 0,1 giây, biến mất, sinh 1013 hạt cùng màu</td><td>khối tan từ mũi dưới lên, vài hạt bắn ra ngoài</td></tr>
+<tr><td>Không làm gì</td><td>hạt mất dần tốc độ, ngủ, cả bước mô phỏng được bỏ qua</td><td>đụn nằm yên hẳn, không rung</td></tr>
+<tr><td>Mở cổng phễu</td><td>đánh thức hạt dựa vào cổng, rồi lan lên trên</td><td>cát chảy từ đáy, mặt đụn lõm dần</td></tr>
+<tr><td>Cát rơi qua vạch đếm</td><td>xoá hạt, cộng theo màu, báo một lần mỗi khung cho mỗi màu</td><td>số đếm tăng, thanh tiến độ chạy</td></tr></table></div>
+<h3>Vì sao không dùng Rigidbody2D</h3>
+<p>Scene có 10 khối, tổng 10130 hạt. Mỗi hạt là một GameObject có Rigidbody2D thì tốn gấp nhiều lần: mỗi hạt kéo theo transform, collider, callback và một lệnh vẽ. Hạt cát chỉ cần vị trí, vận tốc, bán kính, màu. Vì vậy hệ giữ mọi hạt trong một mảng và tự viết phần vật lý cần dùng.</p>
+<h3>Các phần của hệ</h3>
+<div class="scroll"><table><tr><th>File</th><th>Trách nhiệm</th></tr>
+<tr><td><code>RoundSand.cs</code></td><td>toàn bộ vật lý: rơi, chạm, ma sát, ngủ. Không biết gì về GameObject</td></tr>
+<tr><td><code>SandBoard.cs</code></td><td>nối Unity với vật lý: nhịp bước, sinh hạt từ khối, gom tường, đưa hạt đi vẽ, đếm màu</td></tr>
+<tr><td><code>SandBlock.cs</code></td><td>một khối: màu, cỡ, hoạt cảnh phồng</td></tr>
+<tr><td><code>SandWall.cs</code></td><td>một đường tường, lấy điểm từ LineRenderer</td></tr>
+<tr><td><code>SandSpout.cs</code></td><td>vạch đếm, phát sự kiện <code>SandLeft(màu, số hạt)</code></td></tr>
+<tr><td><code>SandRelease.cs</code></td><td>các số quyết định khối tan ra thế nào</td></tr>
+<tr><td><code>WallSegment.cs</code></td><td>một đoạn thẳng và phép tìm điểm gần nhất trên nó</td></tr>
+<tr><td><code>ParticleRendering/</code></td><td>vẽ mọi chấm tròn bằng một lệnh</td></tr></table></div>
+<div class="note"><b>Demo trong trang khác bản thật ở đâu.</b> Mọi demo dùng chung một bản JavaScript chép cùng thuật toán, cùng hằng số, cùng thứ tự tính. Khác ở ba điểm: chạy một luồng, dùng số thực 64 bit thay vì 32 bit, và bỏ các tối ưu không đổi kết quả (mục 16). Phần lớn cảnh ít hạt hơn. Với đủ 10130 hạt, bản này chảy hết phễu sau 2,85 giây, bản Unity 2,9 giây. Nút gạt nào không có trong code thật thì chỉ để bạn thấy điều gì hỏng.</div>
+</section>
+
+<section id="s2"><h2>2 · Một khung hình đi qua những bước nào</h2>
+<div class="flow">
+<div><b>Mỗi khung hình</b> · <code>SandBoard.Update</code><br>dồn thời gian đã trôi, chạy 0, 1 hoặc 2 bước 1/60 giây</div>
+<div><b>Mỗi bước</b> · <code>SandBoard.Step</code><br>khối phồng xong thì tan → tường đổi thì gom lại → <code>sand.Step</code> → xoá hạt dưới vạch đếm</div>
+<div class="in"><b>Mỗi bước con</b>, 3 lần · <code>RoundSand.Step</code>
+<ol><li><b>Xếp ô</b>: cộng trọng lực, xếp hạt theo ô lưới</li><li><b>Tìm tiếp xúc</b>: hạt nào gần tường, gần hạt nào</li><li><b>Giải vận tốc</b>: 8 vòng, đẩy và cản cho tới khi không còn lao vào nhau</li><li><b>Dời vị trí</b> theo vận tốc, đánh thức hạt ngủ cạnh hạt chạy</li><li><b>Tách chồng lấn</b>: 5 lượt, dời thẳng những cặp còn đè nhau</li></ol></div>
+<div><b>Cuối bước</b> · <code>SleepJob</code><br>hạt đứng yên đủ lâu thì ngủ</div>
+<div><b>Cuối khung</b> · <code>SandBoard.LateUpdate</code><br>có hạt nào đổi thì ghi lại danh sách chấm, gửi GPU, vẽ một lệnh</div>
+</div>
+<div class="demo" id="d-step"></div>
+<p>Hai nguyên tắc chi phối mọi mục sau:</p>
+<ul><li><b>Vận tốc quyết định chuyển động, vị trí chỉ được vá.</b> Bước 3 chỉ sửa vận tốc. Bước 5 chỉ sửa vị trí. Mục 7 cho thấy trộn hai việc này thì đụn nổ ra.</li>
+<li><b>Hạt không di chuyển thì không tốn việc.</b> Hầu hết thời gian cát nằm yên, nên mọi vòng lặp nặng chỉ đi qua hạt đang thức.</li></ul>
+<h3>Một hạt mang theo những gì</h3>
+<span class="src">RoundSand.cs</span><pre class="cs" data-src="RoundSand.cs">public struct RoundGrain
+{
+    public float2 position;
+    public float2 velocity;
+    public float radius;
+    public uint color;
+    public int stillSteps;
+    public float2 launch; // velocity taken when the hold ends
+    public int hold; // steps left as part of a block that has not crumbled yet
+    public int wakeReach; // grain layers around this grain that it still wakes
+}</pre>
+<p>Bốn trường đầu đủ cho hạt rơi và va chạm. <code>stillSteps</code>, <code>wakeReach</code> phục vụ ngủ (mục 10). <code>launch</code>, <code>hold</code> phục vụ khối vỡ (mục 11).</p>
+</section>
+
+<section id="s3"><h2>3 · Hạt rơi, bước cố định và bước con</h2>
+<p class="q">Làm sao để một hạt rơi giống nhau trên máy 30 khung/giây và máy 120 khung/giây?</p>
+<h3>Rơi</h3>
+<p>Mỗi bước nhỏ dài <code>h</code> giây: trọng lực cộng vào vận tốc, rồi vận tốc cộng vào vị trí. Làm theo đúng thứ tự này (vận tốc trước) thì năng lượng không tự tăng dần.</p>
+<div class="eq">v ← v − g·h &nbsp;&nbsp;&nbsp; x ← x + v·h</div>
+<h3>Bước cố định</h3>
+<p>Nếu lấy <code>Time.deltaTime</code> làm bước, máy chậm có bước dài, hạt đi xa hơn mỗi bước, va chạm khác đi. Hệ luôn bước đúng 1/60 giây. Khung hình dài bao nhiêu thì dồn vào <code>pendingTime</code>, đủ một bước mới chạy.</p>
+<span class="src">SandBoard.cs</span><pre class="cs" data-src="SandBoard.cs">float stepTime = 1f / stepsPerSecond;
+pendingTime = Mathf.Min(pendingTime + Time.deltaTime, stepTime * maxStepsPerFrame);
+while (pendingTime &gt;= stepTime)
+{
+    pendingTime -= stepTime;
+    Step(stepTime);
+}</pre>
+<div class="scroll"><table><tr><th>Khung hình</th><th>Dồn vào</th><th>Số bước chạy</th><th>Kết quả</th></tr>
+<tr><td>16,7 ms (60 fps)</td><td>1 bước</td><td>1</td><td>cát chạy đúng tốc độ</td></tr>
+<tr><td>8,3 ms (120 fps)</td><td>nửa bước</td><td>0 rồi 1, xen kẽ</td><td>đúng tốc độ, cát đổi mỗi hai khung</td></tr>
+<tr><td>33 ms (30 fps)</td><td>2 bước</td><td>2</td><td>đúng tốc độ</td></tr>
+<tr><td>100 ms (khựng)</td><td>6 bước, bị kẹp còn 2</td><td>2</td><td>cát chạy chậm lại trong khung đó</td></tr></table></div>
+<div class="note bad"><b>Bỏ <code>maxStepsPerFrame</code> thì sao?</b> Một khung chậm đòi 6 bước, 6 bước làm khung sau chậm hơn nữa, khung sau đòi nhiều bước hơn. Game treo dần. Kẹp ở 2 nghĩa là chấp nhận cát chậm đi một chút thay vì treo.</div>
+<h3>Bước con</h3>
+<p>Trong 1/60 giây, hạt nhanh nhất đi được 7/60 ≈ 0,117, bằng năm lần đường kính hạt lớn nhất (0,0225). Nó có thể nhảy qua hạt khác mà không chạm. Chia mỗi bước thành <code>Substeps = 3</code> thì quãng nhảy còn 0,039.</p>
+<div class="demo" id="d-fall"></div>
+<p>Phần còn lại của bài toán nằm ở <code>MaxSpeed = 7</code>: kẹp tốc độ để quãng đi mỗi bước con có trần.</p>
+<span class="src">RoundSand.cs</span><pre class="cs" data-src="RoundSand.cs">grain.velocity.y -= fallSpeed;
+float speed = math.length(grain.velocity);
+if (speed &gt; MaxSpeed) grain.velocity *= MaxSpeed / speed;</pre>
+<div class="scroll"><table><tr><th>Đặt sai</th><th>Thấy gì</th></tr>
+<tr><td><code>Substeps = 1</code></td><td>đụn lún gấp nhiều lần. Đo trên bàn thu nhỏ: 5% hạt lún nhất từ 6% lên 89%</td></tr>
+<tr><td><code>Substeps</code> lớn hơn</td><td>chi phí tăng theo tỉ lệ thuận, mắt khó thấy khác</td></tr>
+<tr><td><code>MaxSpeed</code> thấp (3)</td><td>cát rơi lững lờ như trong nước</td></tr>
+<tr><td><code>MaxSpeed</code> cao</td><td>cát rơi sâu đâm xuyên vào đụn và tường</td></tr></table></div>
+<div class="note">Với trọng lực 16, hạt đạt tốc độ 7 sau khi rơi 7² / (2·16) ≈ 1,5 đơn vị. Quãng 0,039 mỗi bước con vẫn dài hơn đường kính hạt, nên hai hạt đơn lẻ ngược chiều có thể lướt qua nhau. Trong đụn thì hạt gặp lớp kế tiếp ngay sau đó nên không ai thấy.</div>
+</section>
+
+<section id="s4"><h2>4 · Va tường</h2>
+<p class="q">Tường là đường gấp khúc bất kỳ. Làm sao biết một hạt chạm nó ở đâu và bị đẩy về hướng nào?</p>
+<h3>Mọi câu trả lời nằm ở điểm gần nhất</h3>
+<p>Tường được cắt thành các đoạn thẳng. Với mỗi đoạn, tìm điểm trên đoạn gần tâm hạt nhất. Có điểm đó thì có luôn khoảng cách và hướng.</p>
+<div class="demo" id="d-wall"></div>
+<span class="src">WallSegment.cs</span><pre class="cs" data-src="WallSegment.cs">public float2 ClosestPoint(float2 point)
+{
+    float2 edge = end - start;
+    float along = math.saturate(math.dot(point - start, edge) / math.max(math.lengthsq(edge), 1e-8f));
+    return start + edge * along;
+}</pre>
+<p><code>dot(point − start, edge) / |edge|²</code> là hình chiếu của hạt lên đoạn, tính bằng tỉ lệ: 0 ở đầu, 1 ở cuối. <code>saturate</code> kẹp về [0, 1] nên hạt nằm ngoài đoạn thì lấy đầu mút. <code>max(…, 1e-8)</code> chặn chia cho 0 khi hai đầu trùng nhau.</p>
+<p>Tường có bề dày: <code>wallRadius = 0.06</code> là nửa bề dày. Hạt chạm tường khi khoảng cách bằng <code>touching = bán kính hạt + wallRadius</code>.</p>
+<h3>Nhìn trước, đừng đợi lún</h3>
+<p>Nếu chỉ phản ứng khi hạt đã lún vào tường thì hạt nhanh lún sâu rồi mới bị đẩy ra. Hệ ghi tiếp xúc sớm hơn, ở mọi hạt có thể chạm trong bước con này:</p>
+<div class="eq">reach = touching + |v|·h + r &nbsp;&nbsp;&nbsp; closingSpeed = max(khoảng cách − touching, 0) / h</div>
+<p><code>closingSpeed</code> là tốc độ vừa đủ để lấp khe hở trong đúng một bước con. Bộ giải cho phép hạt lao tới với tốc độ đó, phần dư bị chặn. Hạt dừng đúng mặt tường.</p>
+<div class="demo" id="d-ahead"></div>
+<div class="note"><b>Vì sao cần cả hai?</b> Tắt nhìn trước và để <code>MaxSpeed</code> 7: hạt lún vào tường rồi mới bị đẩy ra. Nới tiếp <code>MaxSpeed</code> lên 60: hạt xuyên qua, vì mỗi bước con đi 0,11, gần bằng bề dày tường 0,12.</div>
+<h3>Đầu mút không có ma sát</h3>
+<p>Một hạt rơi đúng đỉnh cọc thì lực đẩy của cọc hướng thẳng lên. Có ma sát, hạt đứng thăng bằng ở đó mãi. Ngoài đời hạt sẽ lăn xuống, nhưng hạt trong hệ này không có chuyển động lăn. Vì vậy điểm gần nhất rơi vào đầu mút thì ma sát bằng 0.</p>
+<div class="demo" id="d-tip"></div>
+<span class="src">RoundSand.cs</span><pre class="cs" data-src="RoundSand.cs">// Friction alone would hold a grain balanced on the tip of a wall, so a tip has none.
+bool isTip = math.distancesq(point, wall.start) &lt; 1e-10f || math.distancesq(point, wall.end) &lt; 1e-10f;</pre>
+<div class="note bad"><b>Hệ quả cần nhớ:</b> chỗ hai đoạn tường nối nhau cũng là đầu mút của cả hai. Hạt nằm đúng góc gãy của phễu không bị ma sát giữ lại, nên cát không kẹt ở góc.</div>
+</section>
+
+<section id="s5"><h2>5 · Hai hạt chạm nhau</h2>
+<p class="q">Hai hạt đang lao vào nhau. Đổi vận tốc mỗi hạt bao nhiêu để chúng thôi lao vào nhau, mà không dính vào nhau?</p>
+<div class="demo" id="d-contact"></div>
+<h3>Hai hướng</h3>
+<ul><li><b>Pháp tuyến n</b>: từ tâm A sang tâm B. Theo hướng này hạt <b>đẩy</b> nhau.</li>
+<li><b>Tiếp tuyến t</b> = (−n.y, n.x): vuông góc với n. Theo hướng này hạt <b>cản</b> nhau, tức là ma sát.</li></ul>
+<h3>Suy ra lực đẩy</h3>
+<ol class="steps"><li>Vận tốc của B nhìn từ A: <code>rel = vB − vA</code>. Chiếu lên n: <code>dot(rel, n)</code>. Số âm nghĩa là đang lại gần.</li>
+<li>Còn khe hở thì được phép lại gần tới <code>closingSpeed</code>. Vậy <code>approach = dot(rel, n) + closingSpeed</code>, và chỉ cần xử lý khi <code>approach &lt; 0</code>.</li>
+<li>Đẩy một lượng <code>push</code> theo n: A nhận <code>−push·wA</code>, B nhận <code>+push·wB</code>. <code>wA</code>, <code>wB</code> là phần nhường của mỗi hạt, bình thường là 1.</li>
+<li>Sau khi đẩy, <code>approach</code> tăng thêm <code>push·(wA + wB)</code>. Muốn nó về 0 thì <code>push = −approach / (wA + wB)</code>.</li></ol>
+<div class="eq boxed">push = −(dot(vB − vA, n) + closingSpeed) / (wA + wB), và không bao giờ âm</div>
+<p>Lực đẩy âm là lực hút. Cát khô không hút nhau nên kẹp về 0.</p>
+<div class="scroll"><table><tr><th>Mốc</th><th>Kỳ vọng</th><th>Công thức cho</th></tr>
+<tr><td>A lao vào B với tốc độ 2, chạm nhau, wA = wB = 1</td><td>chia đôi: mỗi hạt 1</td><td>push = 2/2 = 1 → vA = 1, vB = 1 ✓</td></tr>
+<tr><td>B đang ngủ (wB = 0)</td><td>A dừng hẳn</td><td>push = 2/1 = 2 → vA = 0 ✓</td></tr>
+<tr><td>Đang rời nhau</td><td>không can thiệp</td><td>push &lt; 0, kẹp về 0 ✓</td></tr></table></div>
+<p>Ở dòng đầu, hai hạt cùng đi tiếp chứ không bật ra: hệ không có độ nảy. Cát rơi xuống đụn thì nằm lại, không tưng lên.</p>
+<h3>Ma sát là lực cản có trần</h3>
+<p>Lực cản cũng tính như lực đẩy, theo t thay vì n, nhưng không được lớn hơn <code>friction · push</code>. Ép càng mạnh thì bám càng chắc.</p>
+<span class="src">RoundSand.cs</span><pre class="cs" data-src="RoundSand.cs">float2 tangent = new float2(-contact.normal.y, contact.normal.x);
+float limit = contact.friction * push;
+float drag = math.clamp(contact.drag - math.dot(relative, tangent) / weights, -limit, limit);</pre>
+<p>Còn dưới trần: hai hạt trượt trên nhau bị giữ lại hẳn. Chạm trần: hai hạt trượt, bị hãm một phần.</p>
+<h3>Hạt với hạt cũng được nhìn trước</h3>
+<p>Cặp hạt được ghi khi khoảng cách nhỏ hơn <code>touching + min(rA, rB) · 0.5</code>. Hẹp hơn tường nhiều, vì số cặp tăng nhanh theo tầm nhìn và trong đụn luôn có lớp hạt kế tiếp chặn lại.</p>
+</section>
+
+<section id="s6"><h2>6 · Bộ giải lặp</h2>
+<p class="q">Sửa xong cặp A–B thì cặp B–C lại sai. Làm sao để cả đụn hàng nghìn cặp cùng đúng?</p>
+<p>Giải chính xác cùng lúc mọi cặp là một hệ phương trình lớn. Hệ dùng cách rẻ hơn: đi qua từng cặp, sửa ngay cặp đó, hết danh sách thì đi lại từ đầu. Mỗi vòng sai số nhỏ đi. Sau <code>Iterations = 8</code> vòng thì đủ tốt cho mắt.</p>
+<div class="demo" id="d-stack"></div>
+<p>Trong demo, trọng lực vừa cộng cho mỗi hạt 16/180 ≈ 0,089. Sàn chỉ đẩy được hạt đáy. Thông tin "có sàn" phải truyền lên từng tầng, nên chồng càng cao càng cần nhiều vòng. Để truyền nhanh nhất, danh sách tiếp xúc để tường trước, hạt sau.</p>
+<div class="demo" id="d-iter"></div>
+<h3>Vì sao phải nhớ tổng lực đã đẩy</h3>
+<p>Vòng sau có thể phát hiện vòng trước đẩy quá tay, vì hạt bên cạnh đã gánh một phần. Khi đó cần <b>rút bớt</b>. Kẹp từng lần đẩy về ≥ 0 thì không rút được. Hệ kẹp <b>tổng</b>:</p>
+<div class="scroll"><table><tr><th>Vòng</th><th>approach / w</th><th>Kẹp từng lần đẩy</th><th>Kẹp tổng (hệ dùng)</th></tr>
+<tr><td>1</td><td>−1,0</td><td>đẩy 1,0 → tổng 1,0</td><td>tổng 1,0</td></tr>
+<tr><td>2: hạt bên cạnh đã đỡ hộ</td><td>+0,4</td><td>max(−0,4, 0) = 0 → tổng vẫn 1,0</td><td>max(1,0 − 0,4, 0) → tổng 0,6</td></tr>
+<tr><td>Kết quả</td><td></td><td>hai hạt bật ra 0,4 vô cớ</td><td>vừa đủ</td></tr></table></div>
+<span class="src">RoundSand.cs</span><pre class="cs" data-src="RoundSand.cs">float approach = math.dot(relative, contact.normal) + contact.closingSpeed;
+// Most neighbours never touch: no push before, none now, and drag is never more than a share of push.
+if (contact.push == 0f &amp;&amp; approach &gt;= 0f) return 0f;
+float push = math.max(contact.push - approach / weights, 0f);
+float2 impulse = contact.normal * (push - contact.push);
+contact.push = push;</pre>
+<p>Phần thật sự áp vào vận tốc là hiệu <code>push − contact.push</code>. <code>drag</code> cũng được nhớ tổng theo cách tương tự, và trần của nó tính theo <code>push</code> mới nhất.</p>
+<div class="scroll"><table><tr><th>Đặt sai</th><th>Thấy gì</th></tr>
+<tr><td><code>Iterations</code> thấp (1–3)</td><td>đụn bị nén bẹp, sôi lăn tăn, không ngủ được nên tốn CPU mãi. Giảm vòng giải có thể làm hệ <b>chậm hơn</b></td></tr>
+<tr><td><code>Iterations</code> cao (16)</td><td>đụn cứng hơn chút ít, chi phí phần giải gấp đôi</td></tr></table></div>
+</section>
+
+<section id="s7"><h2>7 · Tách chồng lấn</h2>
+<p class="q">Bộ giải làm hạt thôi lao vào nhau. Nhưng cặp đã lún vào nhau từ trước thì ai kéo ra?</p>
+<p>Hạt vẫn lún: hai khối vỡ cùng một chỗ, hạt nhanh lọt sâu, sai số của bộ giải. Sau khi dời vị trí, hệ đi qua danh sách tiếp xúc thêm <code>SeparatePasses = 5</code> lượt và dời thẳng hai hạt ra xa nhau.</p>
+<div class="demo" id="d-sep"></div>
+<h3>Chỉ dời vị trí, không đụng vận tốc</h3>
+<p>Cách quen thuộc là biến độ lún thành vận tốc đẩy ra. Đụn sâu nào cũng lún một chút, nên mỗi bước cả đụn được cấp thêm vận tốc: đụn "nở ra" và hạt nảy lên. Trong demo, bên phải có hàng chục lượt hạt nảy lên và đụn bè rộng hơn; bên trái không có hạt nào nảy.</p>
+<h3>Dời bao nhiêu</h3>
+<span class="src">RoundSand.cs</span><pre class="cs" data-src="RoundSand.cs">float overlap = a.radius + b.radius - slop - distance;
+if (overlap &lt;= 0f || distance &lt; 1e-6f) continue;</pre>
+<span class="src">RoundSand.cs</span><pre class="cs" data-src="RoundSand.cs">float2 correction = between / distance * math.min(overlap * 0.8f, a.radius * 0.4f);</pre>
+<div class="scroll"><table><tr><th>Số</th><th>Để làm gì</th><th>Bỏ đi thì</th></tr>
+<tr><td><code>slop</code> = 2% bán kính</td><td>chừa lại một chút lún để cặp vẫn tính là chạm ở bước sau</td><td>hạt chạm rồi rời liên tục, đụn rung</td></tr>
+<tr><td><code>0.8</code></td><td>mỗi lượt chỉ sửa 80%, vì hạt còn bị các hạt khác kéo</td><td>sửa trọn thì cặp này đẩy hỏng cặp kia</td></tr>
+<tr><td><code>0.4 × bán kính</code></td><td>trần quãng dời mỗi lượt</td><td>hai hạt gần trùng tâm văng ra xa trong một khung</td></tr></table></div>
+<p>Ba số này chọn bằng mắt, không suy ra từ công thức. Hạt kia đang ngủ thì hạt thức nhận trọn quãng dời. Cả hai cùng thức thì chia đôi; mục 9 cho thấy chia lệch thì hỏng gì.</p>
+<p>Với tường, <code>PushOffWall</code> dời trọn độ lún theo pháp tuyến đã lưu. Nó dùng pháp tuyến lưu lúc tìm tiếp xúc, nên hạt lỡ lọt qua tâm tường vẫn bị đẩy về đúng phía cũ. Trước khi dời, nó kiểm khoảng cách thật tới điểm chạm, vì hạt trượt khỏi đầu tường cũng làm hình chiếu ngắn lại dù không lún.</p>
+</section>
+
+<section id="s8"><h2>8 · Ma sát và góc nghỉ</h2>
+<p class="q">Vì sao cát khô nằm thoải còn cát ướt đứng dốc? Chỉnh số nào để đổi?</p>
+<div class="demo" id="d-heap"></div>
+<p>Đứng trên một sườn nghiêng góc θ, phần trọng lực kéo hạt trượt xuống tỉ lệ với sin θ, phần ép hạt vào sườn tỉ lệ với cos θ. Ma sát giữ được khi sin θ ≤ friction · cos θ, tức là:</p>
+<div class="eq boxed">tan θ ≤ friction &nbsp;→&nbsp; friction = 0.25 thì θ ≈ 14°</div>
+<p>Con số này chỉ là mốc. Hạt nằm trong hõm giữa hai hạt bên dưới nên tựa được dốc hơn, và hạt ngủ thì đứng yên hẳn. Đo trong Unity bằng <code>Tools~/pile.sh</code>, sườn đụn trung bình 12–18°.</p>
+<div class="scroll"><table><tr><th>Số</th><th>Bản thật</th><th>Thấp quá</th><th>Cao quá</th></tr>
+<tr><td><code>friction</code> (hạt với hạt)</td><td>0.25</td><td>trơn, bè ra như nước</td><td>đụn dốc đứng như cát ướt</td></tr>
+<tr><td><code>wallFriction</code> (hạt với tường)</td><td>0.1</td><td>trên sàn phẳng, cả đụn trượt đi không dừng</td><td>cát dính sàn phễu thoải, không chảy hết</td></tr></table></div>
+<div class="note"><b>Vì sao <code>wallFriction</code> nhỏ hơn <code>friction</code>?</b> Sàn phễu trong scene nghiêng khoảng 13° (từ (2.6, −1.87) xuống (0.385, −2.4)). tan 13° ≈ 0,24. Ma sát tường 0,1 nhỏ hơn hẳn nên cát trượt xuống miệng. Bằng 0,25 thì vừa đủ giữ cát lại: trên bàn thu nhỏ với <code>wallFriction = 1</code>, hơn một nửa số hạt nằm lại mãi.</div>
+</section>
+<section id="s9"><h2>9 · Đụn sâu: hạt nào nhường hạt nào</h2>
+<p class="q">Các mục trước đủ cho đụn vài lớp. Đụn vài chục lớp thì đáy bị nén bẹp, giữa đụn nặng nề, đỉnh chảy ra trước đáy. Vì sao?</p>
+<p>Chọn một nút bên dưới để tắt hoặc chỉnh sai một luật, rồi so hai bên.</p>
+<div class="demo" id="d-deep"></div>
+<h3>Luật 1 · Hạt dưới ít nhường: <code>LowerGrainShare = 0.3</code></h3>
+<p>Hạt dưới được cả đụn phía dưới đỡ. Nếu nó nhường ngang hạt trên thì mỗi vòng giải lại ấn nó xuống, rồi hạt dưới nữa phải đẩy lại. Tám vòng không đủ cho sóng đó đi hết đụn. Hệ cho hạt dưới chỉ nhận 0,3 phần đẩy, hạt trên nhận trọn. Đụn cứng lên mà không phải thêm vòng giải. Kéo <code>LowerGrainShare</code> trong demo chồng hạt ở mục 6 để thấy.</p>
+<p>Hai hạt nằm ngang nhau thì không ai đỡ ai, nên phần nhường trở về 1 khi pháp tuyến nằm ngang:</p>
+<span class="src">RoundSand.cs</span><pre class="cs" data-src="RoundSand.cs">float lowerShare = math.lerp(1f, share, math.saturate(math.abs(normal.y) * 2f));
+float weightA = normal.y &gt; 0f ? lowerShare : 1f;
+float weightB = otherFixed ? 0f : normal.y &gt; 0f ? 1f : lowerShare;</pre>
+<p><code>normal.y &gt; 0</code> nghĩa là B ở trên, vậy A là hạt dưới. Hạt đang ngủ có phần nhường 0: nó như tường.</p>
+<h3>Luật 2 · Hạt đang rơi thì không đỡ được ai: <code>UnsupportedSpeed = 1</code></h3>
+<p>Mở cổng, đáy đụn rơi. Theo luật 1, hạt dưới vẫn chỉ nhường 0,3 dù chẳng còn gì đỡ nó. Lực đẩy lệch này không cân: trong mỗi cặp, hạt trên nhận nhiều hơn hạt dưới. Cả đụn được cấp lực hướng lên từ hư không. Giữa đụn đứng lại, hai bên sườn chảy vào bên dưới, giữa đụn trồi thành bướu.</p>
+<p>Vì vậy hạt dưới rơi càng nhanh thì phần nhường càng tiến về 1. Rơi từ tốc độ 1 trở lên thì nhường trọn, lực lại cân.</p>
+<div class="demo" id="d-share"></div>
+<h3>Luật 3 · Va chạm không phải là rơi: <code>ImpactWeight = 15</code></h3>
+<p>Khối cát rơi trúng đụn làm hạt mặt đụn bị ấn xuống nhanh. Theo luật 2, chúng được coi là "đang rơi", nhường trọn, và khối rơi vùi thẳng vào đụn. Phân biệt bằng tốc độ hai hạt lao vào nhau: cùng rơi thì gần bằng 0, bị đập thì lớn. Hệ trừ phần va đập ra:</p>
+<span class="src">RoundSand.cs</span><pre class="cs" data-src="RoundSand.cs">float share = LowerGrainShare;
+if (!otherFixed)
+{
+    float fall = -velocities[normal.y &gt; 0f ? a : b].y;
+    float impact = math.abs(math.dot(velocities[a] - velocities[b], normal));
+    share = math.lerp(share, 1f, math.saturate((fall - impact * ImpactWeight) / UnsupportedSpeed));
+}</pre>
+<p>Với hệ số 15, chỉ cần lao vào nhau ở tốc độ 1/15 ≈ 0,07 là đủ bù cho tốc độ rơi 1.</p>
+<h3>Luật 4 · Khi tách chồng lấn thì chia đều</h3>
+<p>Áp luật 1 cho cả bước tách nghe hợp lý, nhưng khi đó hạt trên luôn bị nhấc lên khỏi hạt dưới. Lõi đụn đang chảy đứng yên tại chỗ, cát trên đỉnh trượt qua nó và ra phễu trước. Bấm "Đỉnh ra trước giữa": bốn giây sau, lớp đỉnh đã ra 60% trong khi lớp giữa mới ra 41%. Ở bản thật, lớp giữa ra trước.</p>
+<div class="scroll"><table><tr><th>Triệu chứng</th><th>Luật liên quan</th><th>Đo trong demo trên</th></tr>
+<tr><td>đụn bị nén bẹp</td><td><code>LowerGrainShare</code> cao (0.6)</td><td>nửa số hạt lún trên 60%, bản thật 7% (ngay trước khi mở đáy)</td></tr>
+<tr><td>khối rơi vùi vào đụn</td><td><code>ImpactWeight = 0</code></td><td>5% hạt lún nhất: 90%, bản thật 14% (ngay trước khi mở đáy)</td></tr>
+<tr><td>giữa đụn đứng lại, trồi bướu</td><td>không có <code>UnsupportedSpeed</code></td><td>một giây sau khi mở, lớp giữa mới ra 10%, bản thật 25%</td></tr>
+<tr><td>cát đứng thành cột ở khe</td><td><code>LowerGrainShare</code> rất thấp (0.05)</td><td>tắt cả <code>UnsupportedSpeed</code>: một giây sau khi mở, lớp giữa mới ra 6%. Bật luật 2 thì triệu chứng giảm nhiều</td></tr></table></div>
+<div class="note"><b>Luật 1 lệch vật lý thật</b>, vì ngoài đời lực và phản lực luôn bằng nhau. Đó là mẹo để đụn sâu cứng với ít vòng giải. Luật 2 và 3 giới hạn mẹo đó về đúng chỗ nó đúng: cát đang nằm yên. Bốn số ở mục này được chọn bằng cách nhìn và đo, không suy ra từ định luật nào.</div>
+</section>
+
+<section id="s10"><h2>10 · Ngủ và đánh thức</h2>
+<p class="q">Đụn đã yên. Vì sao vẫn phải tính nó 180 lần mỗi giây?</p>
+<h3>Ngủ</h3>
+<p>Hạt chậm hơn <code>SleepSpeed = 0.1</code> suốt <code>SleepSteps = 20</code> bước liền (1/3 giây) thì ngủ: vận tốc về 0, không rơi, không tìm hàng xóm. Hạt khác vẫn tựa được vào nó như tựa tường. Mọi hạt cùng ngủ thì <code>Step</code> thoát ngay dòng đầu.</p>
+<p>Ngủ còn giữ dáng đụn. Không cho ngủ thì sai số nhỏ của bộ giải làm đụn bò rất chậm và thấp dần.</p>
+<div class="demo" id="d-sleep"></div>
+<h3>Đánh thức: hai đường</h3>
+<ol class="steps"><li><b>Mất tường.</b> Cổng mở hoặc khối tan thì <code>WakeAt</code> đánh thức những hạt dựa vào đúng mảnh tường đó, với tầm lan 255 lớp: mất chỗ dựa thì cả đụn phía trên phải biết.</li>
+<li><b>Hạt chạy chạm hạt ngủ.</b> Hạt đang chạy (nhanh hơn <code>SleepSpeed</code>) đánh thức hạt ngủ sát cạnh (mọi cặp có trong danh sách tiếp xúc), kèm tầm lan <code>WakeLayers = 9</code>. Hạt vừa thức mà đứng yên truyền tiếp 8, rồi 7, tới 0 thì thôi.</li></ol>
+<span class="src">RoundSand.cs</span><pre class="cs" data-src="RoundSand.cs">bool isMoving = math.lengthsq(velocities[pair.a]) &gt; SleepSpeed * SleepSpeed;
+int reach = math.min(isMoving ? WakeLayers : grains[pair.a].wakeReach - 1, byte.MaxValue);
+if (reach &gt; wakeFlags[pair.b]) wakeFlags[pair.b] = (byte)reach;</pre>
+<div class="diagram" role="img" aria-label="Tầm lan giảm một sau mỗi lớp"><span class="hot">chạy</span><i>→</i><span>9</span><i>→</i><span>8</span><i>→</i><span>7</span><i>→ … →</i><span>1</span><i>→</i><span class="cold">ngủ tiếp</span></div>
+<p>Tầm lan phải giảm dần. Nếu không, hai hạt đứng yên cạnh nhau sẽ gọi nhau dậy mãi. Trong <code>SleepJob</code>, hạt đứng yên cũng trừ <code>wakeReach</code> đi 1 mỗi bước. Hạt đang chạy thì bị kẹp tầm lan về 9, để con số 255 không theo nó sang một đụn khác.</p>
+<div class="demo" id="d-wake"></div>
+<div class="scroll"><table><tr><th>Luật hoặc số</th><th>Bỏ hoặc đặt sai thì thấy gì</th></tr>
+<tr><td>đánh thức khi mất tường</td><td>mở cổng, cát treo nguyên trên không</td></tr>
+<tr><td>chỉ đánh thức hạt dựa vào mảnh đã mất</td><td>đánh thức cả bàn: mỗi lần đập một khối, mọi đụn đều phập phồng và tốn CPU</td></tr>
+<tr><td><code>SleepSpeed</code> cao hoặc <code>SleepSteps</code> thấp</td><td>cát chảy chậm ngủ giữa chừng, để lại mảng cát treo. Đo trên bàn thu nhỏ: 260 hạt sót khi <code>SleepSpeed = 0.5</code>, 539 hạt khi <code>SleepSteps = 3</code></td></tr>
+<tr><td><code>WakeLayers</code> thấp (0)</td><td>chỉ hạt bị chạm trực tiếp mới thức, đụn đông cứng thành ngọn dốc hơn. Trong demo: cao 1,04 so với 0,85</td></tr>
+<tr><td><code>WakeLayers</code> cao (30)</td><td>vài hạt rơi cũng gọi cả đụn dậy, tốn CPU, đụn thấp dần. Trong demo: cao 0,67</td></tr>
+<tr><td>một ngưỡng chung cho ngủ và đánh thức</td><td>nếu phải chạy nhanh hơn mới đánh thức được, cát chảy chậm để lại mảng ngủ treo lơ lửng</td></tr></table></div>
+<h3>Hai loại hạt đứng yên</h3>
+<span class="src">RoundSand.cs</span><pre class="cs" data-src="RoundSand.cs">private static bool IsFixed(in RoundGrain grain) =&gt; grain.hold &gt; 0 || grain.stillSteps &gt;= SleepSteps;</pre>
+<p>Hạt ngủ và hạt còn bị giữ trong khối đang tan đều là điểm tựa cứng. Khác nhau ở chỗ hạt đang giữ sắp rơi, nên hạt nào tựa vào nó thì phải thức, không được ngủ. Nếu ngủ, khi khối tan nó sẽ bị bỏ lại giữa không trung.</p>
+</section>
+
+<section id="s11"><h2>11 · Khối vỡ thành cát, mở tường</h2>
+<p class="q">Làm sao để một hình vuông biến thành cát mà trông như tan ra, không phải nổ hay rơi nguyên khối?</p>
+<div class="demo" id="d-crumble"></div>
+<h3>Rải hạt trong hình thoi</h3>
+<p>Đi qua lưới điểm cách nhau <code>grainSpacing</code>, giữ điểm có <code>|x| + |y| ≤ halfDiagonal</code>. Đó chính là phương trình hình vuông đứng trên mũi. Scene dùng 0.0225 và 0.5 nên mỗi khối ra 1013 hạt. Bán kính ngẫu nhiên từ 0,32 đến 0,5 lần khoảng cách: hạt to nhất vừa chạm nhau, và cỡ hạt lệch nhau nên không xếp thành hàng ngay ngắn.</p>
+<h3>Tan từ dưới lên</h3>
+<p>Mỗi hạt bị giữ một lúc rồi mới rơi. Hạt càng cao giữ càng lâu:</p>
+<span class="src">SandRelease.cs</span><pre class="cs" data-src="SandRelease.cs">public float HoldTime(float heightAboveTip, ref Random random) =&gt;
+    math.max(heightAboveTip / riseSpeed + random.NextFloat(-0.04f, 0.04f), 0f);</pre>
+<p>Khối cao 1, <code>riseSpeed = 2.2</code> nên tan hết sau khoảng 0,45 giây. Phần ngẫu nhiên ±0,04 giây làm đường tan lởm chởm.</p>
+<div class="scroll"><table><tr><th>Số</th><th>Bản thật</th><th>Điều khiển</th><th>Đặt 0 hoặc quá lớn</th></tr>
+<tr><td><code>riseSpeed</code></td><td>2.2</td><td>tốc độ đường tan đi lên</td><td>rất lớn: cả khối rơi cùng lúc, như một tấm đặc</td></tr>
+<tr><td><code>spreadSpeed</code></td><td>1.4</td><td>tốc độ ngang ở hai mũi trái phải</td><td>0: cát rơi thành cột đúng bề rộng khối</td></tr>
+<tr><td><code>scatterSpeed</code></td><td>0.5</td><td>tốc độ ngẫu nhiên cộng thêm</td><td>0: còn thấy hàng lối của lưới</td></tr>
+<tr><td><code>burstShare</code></td><td>0.06</td><td>phần hạt bắn ra ngay lúc đập</td><td>0: cú đập thiếu lực; lớn: khối nổ tung</td></tr>
+<tr><td><code>burstSpeed</code></td><td>3</td><td>tốc độ của nhóm hạt bắn ra</td><td>lớn: hạt bay khắp bàn</td></tr>
+<tr><td><code>popSeconds</code>, <code>popScale</code></td><td>0.1, 1.2</td><td>khối phồng 1,2 lần, trắng dần, rồi tan</td><td>chỉ là hình ảnh, không ảnh hưởng vật lý</td></tr></table></div>
+<h3>Khối là bốn đoạn tường</h3>
+<p>Khi chưa vỡ, khối là bốn cạnh hình thoi trong danh sách tường. Khối chỉ lấp 94% ô của nó (<code>CellFill = 0.94</code>), nên giữa hai khối kề nhau có khe cho cát lọt. Tường dày 0,06 mỗi bên, nên hình thoi được co vào <code>wallRadius · √2</code> để mặt ngoài của tường trùng cạnh khối. √2 vì cạnh nghiêng 45°: co mũi vào √2·d thì cạnh lùi đúng d.</p>
+<h3>Tường đổi thì đánh thức ai</h3>
+<p><code>RebuildSolids</code> gom lại danh sách tường, so với danh sách cũ. Mảnh nào có ở cũ mà không còn ở mới thì gọi <code>WakeAt</code> cho mảnh đó. Cổng phễu dùng đúng đường này: tắt GameObject của cổng, cổng tự rời danh sách, hạt dựa vào nó thức dậy. Không có mã riêng cho "mở cổng".</p>
+<div class="note bad"><b>Đầy bàn thì sao?</b> Mảng hạt có trần <code>maxGrains = 12000</code>. Khối vỡ thêm khi đã đầy thì phần dư bị bỏ, kèm một dòng <code>LogError</code>. Màn có nhiều cát hơn thì tăng số này lúc dựng màn.</div>
+</section>
+
+<section id="s12"><h2>12 · Phễu và đếm màu</h2>
+<p class="q">Đếm đúng từng hạt theo màu khi hàng trăm hạt ra cùng lúc, mà không chậm?</p>
+<div class="flow">
+<div><code>RemoveBelowJob</code>: hạt có <code>y</code> dưới vạch → ghi màu vào danh sách, xoá hạt</div>
+<div>cuối <code>Update</code>, <code>ReportDrainedSand</code>: đổi màu thành số thứ tự màu, cộng vào mảng đếm</div>
+<div><code>SandSpout.SandLeft(màu, số hạt)</code>: nhiều nhất một lần mỗi khung cho mỗi màu</div></div>
+<h3>Xoá khỏi mảng mà không dồn hàng</h3>
+<p>Xoá phần tử giữa mảng thường phải dời mọi phần tử sau nó. Thứ tự hạt không quan trọng, nên chép hạt cuối đè lên chỗ trống rồi giảm số lượng.</p>
+<div class="cells static"><div class="cellrow"><span>trước</span><i>A</i><i class="hi">B</i><i>C</i><i>D</i><i>E</i></div><div class="cellrow"><span>xoá B</span><i>A</i><i class="ok">E</i><i>C</i><i>D</i><i class="gone">E</i></div></div>
+<span class="src">RoundSand.cs</span><pre class="cs" data-src="RoundSand.cs">for (int i = left - 1; i &gt;= 0; i--)
+{
+    if (grains[i].position.y &gt;= height) continue;
+    removedColors.Add(grains[i].color);
+    grains[i] = grains[--left];
+}</pre>
+<div class="note bad"><b>Vì sao đi từ cuối về đầu?</b> Đi xuôi thì hạt E vừa chép vào chỗ B sẽ bị bỏ qua không xét. Đi ngược thì hạt cuối luôn đã được xét rồi.</div>
+<p>Hạt lưu màu đã đóng gói, không lưu số thứ tự màu, vì phần vẽ cần màu ở mọi khung còn phần đếm chỉ cần khi hạt ra. Đổi ngược bằng <code>IndexOf</code> trên bảng vài màu là đủ rẻ. Hệ quả: hai màu trong bảng không được trùng nhau, nếu trùng thì cát của màu sau bị tính cho màu trước.</p>
+<div class="scroll"><table><tr><th>Bất biến để kiểm</th><th>Phải ra</th></tr>
+<tr><td>đập cả 10 khối, mở cổng, chờ hết</td><td>mỗi màu đúng 2026 hạt (2 khối × 1013)</td></tr>
+<tr><td>bất kỳ lúc nào</td><td>số đã đếm + số còn trên bàn = số đã sinh</td></tr></table></div>
+<p>Vạch đếm nằm thấp hơn miệng phễu để thấy được dòng cát rơi ra trước khi hạt bị xoá.</p>
+</section>
+
+<section id="s13"><h2>13 · Lưới ô và sắp xếp hạt</h2>
+<p class="q">10130 hạt, so từng đôi là hơn 51 triệu cặp mỗi bước con. Làm sao chỉ hỏi những hạt ở gần?</p>
+<div class="demo" id="d-grid"></div>
+<p>Chia bàn thành ô vuông. Nếu cạnh ô không nhỏ hơn tầm nhìn xa nhất thì mọi hạt cần xét chỉ nằm trong 9 ô quanh hạt đó. Tầm nhìn xa nhất là hai hạt lớn nhất: 2r + 0,5r = 2,5r. Đó là lý do có dòng này:</p>
+<span class="src">RoundSand.cs</span><pre class="cs" data-src="RoundSand.cs">cellSize = maxRadius * 2.5f;</pre>
+<div class="scroll"><table><tr><th>Cạnh ô</th><th>Hậu quả</th></tr><tr><td>nhỏ hơn 2,5r</td><td>sót cặp, hạt xuyên nhau mà không báo lỗi gì</td></tr><tr><td>lớn hơn nhiều</td><td>đúng, nhưng mỗi hạt phải hỏi nhiều hạt hơn</td></tr></table></div>
+<h3>Sắp xếp đếm: hạt cùng ô nằm cạnh nhau trong mảng</h3>
+<p>Thay vì giữ một danh sách cho mỗi ô, hệ sắp lại cả mảng hạt theo số ô. Khi đó mỗi ô chỉ là một đoạn liền trong mảng, và <code>cellStarts</code> ghi đoạn đó bắt đầu ở đâu. Hạt gần nhau trên bàn cũng gần nhau trong bộ nhớ, nên CPU đọc nhanh hơn.</p>
+<div class="demo" id="d-count"></div>
+<p>Vì sao cộng vào <code>ô + 2</code>? Sau khi cộng dồn, <code>cellStarts[ô + 1]</code> là chỗ trống đầu tiên của ô. Đặt một hạt thì tăng nó lên 1. Đặt hết, nó đúng bằng điểm cuối của ô, cũng là điểm đầu của ô sau. Không cần mảng thứ hai để nhớ chỗ đang đặt.</p>
+<span class="src">RoundSand.cs</span><pre class="cs" data-src="RoundSand.cs">int2 cell = CellAt(grain.position, origin, cellSize, size);
+int cellIndex = cell.x * size.y + cell.y;</pre>
+<p>Đánh số ô theo cột, từ dưới lên. Nhờ vậy ba ô cùng cột (dưới, giữa, trên) là một đoạn liền, và 9 ô chỉ còn 3 đoạn. Cột đứng liền nhau trong mảng cũng là điều kiện để chia dải ở mục 15.</p>
+<span class="src">RoundSand.cs</span><pre class="cs" data-src="RoundSand.cs">for (int x = math.max(cell.x - 1, 0); x &lt;= math.min(cell.x + 1, size.x - 1); x++)
+    AddGrainContacts(i, cellStarts[x * size.y + firstRow], cellStarts[x * size.y + lastRow + 1], ref write, limit);</pre>
+<h3>Mỗi cặp chỉ ghi một lần</h3>
+<p>Hai hạt cùng thức sẽ gặp nhau hai lần: A hỏi B rồi B hỏi A. Hệ chỉ ghi khi <code>b &gt; a</code>. Hạt ngủ không tự hỏi ai, nên cặp thức–ngủ luôn do hạt thức ghi, bất kể thứ tự.</p>
+</section>
+
+<section id="s14"><h2>14 · Bộ nhớ native, Burst, Jobs</h2>
+<p class="q">Cùng thuật toán, viết bằng <code>List&lt;Grain&gt;</code> thường thì chậm. Ba thứ này thay đổi gì?</p>
+<div class="scroll"><table><tr><th>Thứ</th><th>Là gì</th><th>Cho hệ này cái gì</th><th>Cái giá</th></tr>
+<tr><td><code>NativeArray&lt;T&gt;</code></td><td>mảng nằm ngoài bộ nhớ do C# dọn rác quản</td><td>phần tử nằm liền nhau, không sinh rác, Burst và GPU đọc thẳng được</td><td>phải tự <code>Dispose</code></td></tr>
+<tr><td><code>[BurstCompile]</code></td><td>trình dịch riêng cho một phần C#</td><td>mã máy tối ưu cho vòng lặp số học</td><td>trong job chỉ dùng struct, không class, không string</td></tr>
+<tr><td><code>IJob</code>, <code>IJobParallelFor</code></td><td>gói việc để chạy bằng Burst, có thể trên nhiều nhân</td><td>chia dải cho nhiều nhân</td><td>phải nói rõ ai đọc, ai ghi mảng nào</td></tr></table></div>
+<h3>Một job trông thế nào</h3>
+<p>Job là một struct: trường là đầu vào và đầu ra, <code>Execute</code> là việc cần làm.</p>
+<span class="src">RoundSand.cs</span><pre class="cs" data-src="RoundSand.cs">[BurstCompile]
+private struct WakeAtJob : IJob
+{
+    public int count;
+    public NativeArray&lt;RoundGrain&gt; grains;
+    public WallSegment wall;
+    public float wallRadius;
+    public NativeReference&lt;int&gt; wokenCount;</pre>
+<div class="scroll"><table><tr><th>Gọi bằng</th><th>Chạy ở đâu</th><th>Hệ dùng khi</th></tr>
+<tr><td><code>.Run()</code></td><td>ngay trên luồng chính, vẫn qua Burst</td><td>việc nhỏ, hoặc việc không chia được</td></tr>
+<tr><td><code>.Schedule(8, 1).Complete()</code></td><td>chia 8 phần cho các nhân, chờ xong</td><td>có từ 2000 hạt thức trở lên</td></tr></table></div>
+<p>Struct được <b>chép</b> khi gọi. Job ghi một số đếm vào trường <code>int</code> của mình thì bên ngoài không thấy. Vì vậy số trả về đi qua <code>NativeReference&lt;int&gt;</code>, là con trỏ tới một ô nhớ chung.</p>
+<h3>Ba thói quen quan trọng với NativeArray</h3>
+<ul><li><b>Lấy ra, sửa, ghi lại.</b> <code>grains[i].hold = 0</code> không biên dịch, vì <code>grains[i]</code> trả về bản sao. Phải viết <code>RoundGrain g = grains[i]; g.hold = 0; grains[i] = g;</code></li>
+<li><b>Cấp một lần lúc tạo, trả một lần trong <code>Dispose</code>.</b> <code>Allocator.Persistent</code> sống tới khi được trả. Quên trả thì Editor báo rò rỉ.</li>
+<li><b><code>UninitializedMemory</code> khi chắc chắn ghi trước rồi mới đọc.</b> Mảng tiếp xúc dài 12000 × 12 phần tử, phần lớn không bao giờ dùng tới. Không xoá về 0 thì hệ điều hành chưa phải cấp vùng nhớ đó.</li></ul>
+<h3>Các mảng chính và vì sao tách ra</h3>
+<div class="scroll"><table><tr><th>Mảng</th><th>Một phần tử</th><th>Vì sao tách</th></tr>
+<tr><td><code>grains</code>, <code>spareGrains</code></td><td>44 byte</td><td>mọi thứ về hạt; bản thứ hai để sắp xếp từ mảng này sang mảng kia rồi đổi vai</td></tr>
+<tr><td><code>discs</code></td><td>12 byte</td><td>vị trí, bán kính: thứ bước tách chồng lấn đọc</td></tr>
+<tr><td><code>velocities</code></td><td>8 byte</td><td>thứ bộ giải đọc và ghi hàng chục lần mỗi bước con</td></tr>
+<tr><td><code>isFixed</code></td><td>1 byte</td><td>hỏi rất nhiều lần, tính một lần</td></tr>
+<tr><td><code>pairs</code></td><td>8 byte</td><td>hai hạt của tiếp xúc</td></tr>
+<tr><td><code>contacts</code></td><td>32 byte</td><td>pháp tuyến, lực đã tích, ma sát, phần nhường</td></tr></table></div>
+<p>CPU nạp bộ nhớ theo khối 64 byte. Vòng giải chỉ cần vận tốc: để riêng thì một khối chứa 8 hạt, để chung trong <code>RoundGrain</code> thì chưa được 2 hạt.</p>
+<div class="note bad"><b>Mỗi hạt có 12 chỗ tiếp xúc</b> (<code>ContactsPerGrain</code>), tính chung cho cả dải. Hết chỗ thì tiếp xúc dư bị bỏ, không báo lỗi. Trong đụn thường, một hạt có khoảng 6 hàng xóm và mỗi cặp ghi một lần nên còn dư nhiều.</div>
+</section>
+
+<section id="s15"><h2>15 · Chia dải cho nhiều nhân</h2>
+<p class="q">Bộ giải sửa vận tốc hai hạt một lúc. Hai nhân cùng sửa một hạt thì hỏng. Chia việc thế nào?</p>
+<div class="demo" id="d-strips"></div>
+<h3>Lượt chẵn rồi lượt lẻ</h3>
+<p>Bàn cắt thành <code>StripCount = 8</code> dải dọc. Hạt trong dải chỉ chạm tới dải kề nó. Vì vậy các dải 0, 2, 4, 6 chạy cùng lúc không đụng nhau. Xong rồi tới 1, 3, 5, 7.</p>
+<div class="diagram" role="img" aria-label="Lượt chẵn và lượt lẻ"><b>lượt 1</b><span class="hot">0</span><span>1</span><span class="hot">2</span><span>3</span><span class="hot">4</span><span>5</span><span class="hot">6</span><span>7</span></div>
+<div class="diagram" role="img" aria-label="Lượt lẻ"><b>lượt 2</b><span>0</span><span class="hot">1</span><span>2</span><span class="hot">3</span><span>4</span><span class="hot">5</span><span>6</span><span class="hot">7</span></div>
+<p>Điều kiện để đúng là cặp của hai hạt thức luôn thuộc hạt có số nhỏ hơn. Hạt được đánh số theo cột từ trái sang, nên hạt kia nằm cùng dải hoặc dải ngay bên phải, không bao giờ bên trái. Mỗi dải rộng ít nhất một cột ô, nên cũng không với quá một dải.</p>
+<span class="src">RoundSand.cs</span><pre class="cs" data-src="RoundSand.cs">private static JobHandle ScheduleSweeps(SolveJob job, int sweeps)
+{
+    JobHandle handle = default;
+    for (int k = 0; k &lt; sweeps; k++)
+        for (job.firstStrip = 0; job.firstStrip &lt; 2; job.firstStrip++)
+            handle = job.Schedule(StripCount / 2, 1, handle);
+    return handle;
+}</pre>
+<p>Tham số <code>handle</code> cuối là "chờ việc trước xong mới chạy". 8 vòng × 2 lượt thành một chuỗi 16 việc, luồng chính chỉ chờ một lần ở cuối.</p>
+<h3>Cắt theo số hạt thức, không theo bề rộng</h3>
+<p>Mỗi lượt phải chờ dải chậm nhất. Cát dồn ở giữa phễu, cắt đều bề rộng thì dải giữa ôm phần lớn việc. <code>CutStrips</code> đi từng cột, cộng số hạt thức, đủ một phần tám thì cắt. Bật "Cắt đều theo bề rộng" ở demo để so.</p>
+<h3>Hai số cần giữ</h3>
+<ul><li><b><code>StripCount</code> cố định là 8, không lấy theo số nhân của máy.</b> Thứ tự giải đổi thì kết quả đổi. Cố định thì mọi máy cho cùng cách chia.</li>
+<li><b><code>ParallelGrainCount = 2000</code>.</b> Giao việc cho nhân khác cũng tốn thời gian. Ít hạt thức hơn mức này thì chạy một luồng nhanh hơn. Thứ tự dải giữ nguyên ở cả hai đường nên kết quả giống nhau.</li></ul>
+<div class="note"><code>[NativeDisableParallelForRestriction]</code> tắt phép kiểm an toàn của Unity cho một mảng. Unity không tự biết các dải không đụng nhau; ta bảo đảm bằng cách chia ở trên. Gắn nó khi chưa chứng minh được điều đó thì lỗi sẽ hiện ngẫu nhiên.</div>
+</section>
+
+<section id="s16"><h2>16 · Bỏ việc thừa</h2>
+<p class="q">Đã đúng rồi. Còn chỗ nào đang tính thứ không cần?</p>
+<p>Mọi mục dưới đây không đổi kết quả. Chỉ thêm chúng sau khi bản đơn giản chạy đúng, và sau khi Profiler chỉ ra chỗ tốn. Hệ gắn sẵn bốn nhãn để đo: <code>RoundSand.Sort</code>, <code>RoundSand.GrainContacts</code>, <code>RoundSand.Solve</code>, <code>RoundSand.Move</code>.</p>
+<div class="scroll"><table><tr><th>Việc thừa</th><th>Cách bỏ</th></tr>
+<tr><td>mô phỏng khi mọi hạt ngủ</td><td><code>isAllAsleep</code>: <code>Step</code> và <code>RemoveBelow</code> thoát ngay</td></tr>
+<tr><td>mỗi hạt hỏi mọi đoạn tường</td><td><code>SortWallsJob</code>: lưới thô (mỗi ô 8 × 8 ô hạt) ghi sẵn tường nào có thể chạm. Hạt chỉ hỏi một hai đoạn</td></tr>
+<tr><td>chép lại mảng hạt khi thứ tự không đổi</td><td>cờ <code>isSorted</code>: số ô đã tăng dần thì không chép, không đổi vai hai mảng</td></tr>
+<tr><td>xoá và cộng dồn cả lưới</td><td>chỉ những cột có cát, thêm một cột mỗi bên</td></tr>
+<tr><td>giải cặp gần nhau mà không chạm</td><td>thoát sớm khi chưa từng đẩy và không lao vào nhau</td></tr>
+<tr><td>đọc và ghi vận tốc hạt A ở mỗi cặp</td><td>các cặp của A nằm liền nhau: giữ vận tốc A trong biến, ghi một lần khi xong</td></tr>
+<tr><td>giao từng lượt giải khi ít hạt</td><td><code>SolveAllJob</code>, <code>SeparateAllJob</code>: gói mọi lượt vào một job</td></tr>
+<tr><td>ghi và gửi GPU khi cát không đổi</td><td><code>Revision</code> tăng khi có hạt đổi; <code>LateUpdate</code> so số này</td></tr></table></div>
+<h3>Bẫy trong phép cộng dồn</h3>
+<p>Viết <code>a[i] += a[i - 1]</code> thì mỗi vòng phải chờ vòng trước ghi xong bộ nhớ rồi đọc lại. Giữ tổng trong một biến thì không phải chờ. Trên lưới của hệ: 0,30 ms còn 0,08 ms.</p>
+<span class="src">RoundSand.cs</span><pre class="cs" data-src="RoundSand.cs">int passed = 0;
+for (int i = firstCell + 2; i &lt; endCell + 2; i++)
+{
+    passed += cellStarts[i];
+    cellStarts[i] = passed;
+}</pre>
+<div class="scroll"><table><tr><th>Đo trong Editor, máy của dự án</th><th>Trước</th><th>Sau</th></tr>
+<tr><td>một bước mô phỏng, sau đợt tối ưu này</td><td>mốc</td><td>nhanh hơn 24–37%</td></tr>
+<tr><td>phần ghi và gửi dữ liệu vẽ mỗi khung</td><td>2,96 ms</td><td>0,08 ms</td></tr>
+<tr><td>tăng vòng giải từ 3 lên 5, vì đụn ngủ sớm hơn</td><td>1,13 ms</td><td>0,50 ms</td></tr></table></div>
+<p>Dòng cuối đáng nhớ nhất: việc rẻ nhất là việc không phải làm. Giải kỹ hơn khiến cát ngủ sớm, tổng chi phí giảm.</p>
+<div class="note"><b>Điện thoại:</b> các số trên không phải số máy thật. Trang này không có số đo trên điện thoại.</div>
+</section>
+
+<section id="s17"><h2>17 · Vẽ hàng chục nghìn hạt</h2>
+<p class="q">10130 hạt là 20260 chấm tròn. Vẽ thế nào để chỉ tốn một lệnh?</p>
+<h3>Một lệnh, nhiều bản</h3>
+<div class="flow">
+<div><b>CPU</b> · <code>WriteDotsJob</code> ghi một mảng, mỗi chấm 16 byte: tâm (8), bán kính (4), màu (4)</div>
+<div><b>Gửi</b> · <code>SetData</code> chép cả mảng sang <code>GraphicsBuffer</code></div>
+<div><b>Vẽ</b> · <code>DrawMeshInstancedIndirect</code>: một lưới hình vuông, lặp lại đúng bằng số chấm</div>
+<div><b>Vertex shader</b> · bản thứ <code>i</code> đọc phần tử <code>i</code>, phóng và dời hình vuông tới tâm chấm</div>
+<div><b>Fragment shader</b> · tô những điểm nằm trong hình tròn</div></div>
+<p>Có hai <code>GraphicsBuffer</code>, dùng luân phiên: GPU đang đọc bản khung trước thì CPU ghi vào bản kia, không ai phải chờ ai.</p>
+<h3>Hình tròn từ hình vuông</h3>
+<p>Với mỗi điểm ảnh, tính khoảng cách tới tâm rồi trừ bán kính. Âm là ở trong, dương là ở ngoài. Mép được làm mềm trong đúng một điểm ảnh, nên chấm nhỏ không bị răng cưa.</p>
+<div class="demo" id="d-sdf"></div>
+<span class="src">ParticleDraw.shader</span><pre class="cs" data-src="ParticleDraw.shader">float sdf = length(i.localPos) - i.radius;
+
+float fw = fwidth(sdf);
+float alpha = 1.0 - smoothstep(-0.5 * fw, 0.5 * fw, sdf);</pre>
+<p><code>fwidth(sdf)</code> là lượng <code>sdf</code> thay đổi giữa hai điểm ảnh kề nhau. Dùng nó làm bề rộng mép thì mép luôn mềm đúng một điểm ảnh, dù camera gần hay xa.</p>
+<h3>Mỗi hạt hai chấm</h3>
+<p>Hạt tròn xếp cạnh nhau luôn hở, nhìn xuyên thấy nền. Hệ vẽ một chấm nền to và tối hơn sau mỗi hạt để lấp khe. Đụn trông đặc mà vẫn thấy từng hạt.</p>
+<div class="demo" id="d-draw"></div>
+<div class="scroll"><table><tr><th>Số</th><th>Bản thật</th><th>Đặt sai</th></tr>
+<tr><td><code>backingScale</code></td><td>1.5</td><td>dưới 1: hở nền; quá lớn: viền đụn phình ra</td></tr>
+<tr><td><code>gapShade</code></td><td>0.8</td><td>1: mất hạt, đụn thành mảng phẳng; 0: khe đen, đụn lốm đốm</td></tr>
+<tr><td><code>grainScale</code></td><td>1.05</td><td>trên 1,1: hạt vẽ sau che hạt trước, chỉ còn những mảnh lưỡi liềm</td></tr></table></div>
+<p>Phải ghi hết chấm nền rồi mới tới hạt. Các bản được vẽ theo thứ tự trong mảng, xen kẽ thì chấm nền của hạt sau phủ lên hạt trước.</p>
+<h3>Chi tiết dễ vấp</h3>
+<ul><li>Hệ cấp bộ nhớ vẽ cho đủ 12000 hạt ngay lần đầu có cát. Cấp vừa đủ rồi nới dần thì mỗi lần đập khối phải tạo buffer GPU mới.</li>
+<li>Cần thêm <code>ParticleRendererFeature</code> vào renderer URP đang dùng. Thiếu thì cát vẫn chạy nhưng không hiện.</li>
+<li><code>OnApplicationPause</code> buộc ghi lại dữ liệu, vì sau khi quay lại app GPU có thể đã mất nội dung buffer.</li></ul>
+<p>Chi tiết từng class của phần vẽ có tài liệu riêng trong <code>ParticleRendering/</code>.</p>
+</section>
+
+<section id="s18"><h2>18 · Bảng lỗi, bảng số, từ điển</h2>
+<h3>Thấy lỗi này thì xem đâu</h3>
+<div class="scroll"><table><tr><th>Thấy</th><th>Nguyên nhân hay gặp</th><th>Mục</th></tr>
+<tr><td>đụn dốc như cát ướt</td><td><code>friction</code> cao, hoặc <code>WakeLayers</code> thấp</td><td><a href="#s8">8</a>, <a href="#s10">10</a></td></tr>
+<tr><td>cát trơn, chảy bè như nước</td><td><code>friction</code> hoặc <code>wallFriction</code> gần 0, hạt không ngủ được</td><td><a href="#s8">8</a>, <a href="#s10">10</a></td></tr>
+<tr><td>hạt kẹt ở góc hay trên đỉnh tường</td><td>đầu mút tường có ma sát; <code>wallFriction</code> cao hơn độ dốc sàn</td><td><a href="#s4">4</a>, <a href="#s8">8</a></td></tr>
+<tr><td>đụn nở ra, hạt nảy lên</td><td>độ lún bị đổi thành vận tốc</td><td><a href="#s7">7</a></td></tr>
+<tr><td>đụn bẹp, sôi lăn tăn, không ngủ</td><td>ít vòng giải, ít bước con, <code>LowerGrainShare</code> cao</td><td><a href="#s3">3</a>, <a href="#s6">6</a>, <a href="#s9">9</a></td></tr>
+<tr><td>đỉnh ra phễu trước đáy, cát đứng thành cột</td><td>bước tách ưu tiên hạt trên; <code>LowerGrainShare</code> quá thấp</td><td><a href="#s9">9</a></td></tr>
+<tr><td>mở phễu, giữa đụn đứng lại rồi trồi bướu</td><td>thiếu luật <code>UnsupportedSpeed</code></td><td><a href="#s9">9</a></td></tr>
+<tr><td>khối rơi vùi vào đụn</td><td><code>ImpactWeight</code> thấp</td><td><a href="#s9">9</a></td></tr>
+<tr><td>cát treo giữa không trung</td><td>không đánh thức khi mất tường; ngủ quá dễ</td><td><a href="#s10">10</a></td></tr>
+<tr><td>hạt xuyên tường</td><td><code>MaxSpeed</code> cao, thiếu nhìn trước, tường mỏng</td><td><a href="#s3">3</a>, <a href="#s4">4</a></td></tr>
+<tr><td>đếm thiếu màu</td><td>hai màu trùng nhau; bàn đầy, hạt bị bỏ</td><td><a href="#s11">11</a>, <a href="#s12">12</a></td></tr>
+<tr><td>cát chạy mà không thấy gì</td><td>renderer thiếu <code>ParticleRendererFeature</code></td><td><a href="#s17">17</a></td></tr></table></div>
+<h3>Hằng số trong <code>RoundSand.cs</code></h3>
+<div class="scroll"><table data-consts="RoundSand.cs"><tr><th>Tên</th><th>Giá trị</th><th>Nghĩa</th><th>Mục</th></tr>
+<tr><td><code>StripCount</code></td><td>8</td><td>số dải chia cho các nhân</td><td>15</td></tr>
+<tr><td><code>ContactsPerGrain</code></td><td>12</td><td>chỗ tiếp xúc dành cho mỗi hạt</td><td>14</td></tr>
+<tr><td><code>CellsPerWallTile</code></td><td>8</td><td>cạnh ô lưới tường, tính bằng ô hạt</td><td>16</td></tr>
+<tr><td><code>ParallelGrainCount</code></td><td>2000</td><td>từ ngần này hạt thức mới dùng nhiều nhân</td><td>15</td></tr>
+<tr><td><code>Substeps</code></td><td>3</td><td>bước con trong một bước</td><td>3</td></tr>
+<tr><td><code>Iterations</code></td><td>8</td><td>vòng giải vận tốc</td><td>6</td></tr>
+<tr><td><code>SeparatePasses</code></td><td>5</td><td>lượt tách chồng lấn</td><td>7</td></tr>
+<tr><td><code>LowerGrainShare</code></td><td>0.3</td><td>phần nhường của hạt dưới</td><td>9</td></tr>
+<tr><td><code>UnsupportedSpeed</code></td><td>1</td><td>rơi nhanh ngần này thì nhường trọn</td><td>9</td></tr>
+<tr><td><code>ImpactWeight</code></td><td>15</td><td>mức trừ phần va đập</td><td>9</td></tr>
+<tr><td><code>MaxSpeed</code></td><td>7</td><td>tốc độ trần của hạt</td><td>3</td></tr>
+<tr><td><code>SleepSpeed</code></td><td>0.1</td><td>chậm hơn thì tính là đứng yên</td><td>10</td></tr>
+<tr><td><code>SleepSteps</code></td><td>20</td><td>số bước đứng yên để ngủ</td><td>10</td></tr>
+<tr><td><code>WakeLayers</code></td><td>9</td><td>số lớp hạt chạy đánh thức</td><td>10</td></tr>
+<tr><td><code>DotsPerGrain</code></td><td>2</td><td>chấm vẽ cho mỗi hạt</td><td>17</td></tr></table></div>
+<h3>Số chỉnh trong Inspector của <code>SandBoard</code></h3>
+<div class="scroll"><table data-consts="SandBoard.cs"><tr><th>Tên</th><th>Mặc định trong code</th><th>Trong scene</th><th>Nghĩa</th></tr>
+<tr><td><code>boundsMin</code></td><td>(−3.2, −4.2)</td><td>như code</td><td>góc dưới trái vùng mô phỏng</td></tr>
+<tr><td><code>boundsMax</code></td><td>(3.2, 4.2)</td><td>như code</td><td>góc trên phải</td></tr>
+<tr><td><code>wallRadius</code></td><td>0.06</td><td>như code</td><td>nửa bề dày tường</td></tr>
+<tr><td><code>grainSpacing</code></td><td>0.045</td><td><b>0.0225</b></td><td>khoảng cách hạt; giảm một nửa thì gấp bốn số hạt</td></tr>
+<tr><td><code>maxGrains</code></td><td>12000</td><td>như code</td><td>trần số hạt</td></tr>
+<tr><td><code>backingScale</code></td><td>1.5</td><td>như code</td><td>cỡ chấm nền</td></tr>
+<tr><td><code>gapShade</code></td><td>0.8</td><td>như code</td><td>độ sáng chấm nền</td></tr>
+<tr><td><code>grainScale</code></td><td>1.05</td><td>như code</td><td>cỡ vẽ của hạt</td></tr>
+<tr><td><code>popSeconds</code></td><td>0.1</td><td>như code</td><td>thời gian khối phồng</td></tr>
+<tr><td><code>popScale</code></td><td>1.2</td><td>như code</td><td>mức phồng</td></tr>
+<tr><td><code>riseSpeed</code></td><td>2.2</td><td>như code</td><td>tốc độ tan từ dưới lên</td></tr>
+<tr><td><code>spreadSpeed</code></td><td>1.4</td><td>như code</td><td>tốc độ xoè ngang</td></tr>
+<tr><td><code>scatterSpeed</code></td><td>0.5</td><td>như code</td><td>tốc độ ngẫu nhiên</td></tr>
+<tr><td><code>burstShare</code></td><td>0.06</td><td>như code</td><td>phần hạt bắn ra</td></tr>
+<tr><td><code>burstSpeed</code></td><td>3</td><td>như code</td><td>tốc độ bắn</td></tr>
+<tr><td><code>stepsPerSecond</code></td><td>60</td><td>như code</td><td>số bước mỗi giây</td></tr>
+<tr><td><code>maxStepsPerFrame</code></td><td>2</td><td>như code</td><td>trần số bước mỗi khung</td></tr>
+<tr><td><code>gravity</code></td><td>16</td><td>như code</td><td>trọng lực</td></tr>
+<tr><td><code>friction</code></td><td>0.25</td><td>như code</td><td>ma sát hạt với hạt</td></tr>
+<tr><td><code>wallFriction</code></td><td>0.1</td><td>như code</td><td>ma sát hạt với tường</td></tr></table></div>
+<h3>Từ dùng trong trang</h3>
+<div class="scroll"><table><tr><th>Từ</th><th>Nghĩa</th></tr>
+<tr><td>bước, bước con</td><td>1/60 giây mô phỏng, và một phần ba của nó</td></tr>
+<tr><td>tiếp xúc</td><td>một cặp hạt–hạt hoặc hạt–tường đủ gần để phải xét trong bước con này</td></tr>
+<tr><td>pháp tuyến, tiếp tuyến</td><td>hướng nối hai tâm, và hướng vuông góc với nó</td></tr>
+<tr><td>phần nhường (share, weight)</td><td>hạt đổi vận tốc bao nhiêu khi nhận một đơn vị đẩy; 0 là không nhúc nhích</td></tr>
+<tr><td>thức, ngủ</td><td>hạt đang được mô phỏng, và hạt chỉ làm điểm tựa</td></tr>
+<tr><td>lún</td><td>hai hạt đè lên nhau; 7% nghĩa là khoảng cách tâm ngắn hơn tổng bán kính 7%</td></tr></table></div>
+</section>
+</main>
+<footer>Hệ RoundSand · code <code>Assets/FelixFelicis/Prototype/RoundSand/</code> · namespace <code>FelixFelicis.Prototype.RoundSandSim</code> · phần vẽ <code>Assets/FelixFelicis/Prototype/ParticleRendering/</code> · scene <code>Assets/Scenes/RoundSand.unity</code></footer>
+<script>
+"use strict";
+// ===== Lõi mô phỏng: cùng thuật toán, cùng thứ tự tính với RoundSand.cs, viết bằng JavaScript một luồng =====
+const REAL = { gravity: 16, friction: 0.25, wallFriction: 0.1, substeps: 3, iterations: 8, separatePasses: 5,
+  lowerGrainShare: 0.3, unsupportedSpeed: 1, impactWeight: 15, maxSpeed: 7, sleepSpeed: 0.1, sleepSteps: 20, wakeLayers: 9 };
+// Công tắc chỉ có trong trang này, để tắt từng luật. Giá trị ở đây ứng với bản thật.
+const SWITCHES = { grainContacts: true, sleep: true, lookAhead: true, accumulate: true, tipHasFriction: false,
+  separationAddsSpeed: false, separationFavoursUpper: false, supportRule: true, wakeOnWallGone: true, wakeAll: false };
+const STRIPS = 8, CONTACTS_PER_GRAIN = 12;
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const saturate = x => clamp(x, 0, 1);
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// Cùng thuật toán xorshift với Unity.Mathematics.Random.
+class Rand {
+  constructor(seed) { this.s = seed >>> 0; this.next(); }
+  next() { const t = this.s; let s = t; s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; this.s = s >>> 0; return t; }
+  float(a = 0, b = 1) { return a + (this.next() >>> 9) / 8388608 * (b - a); }
+}
+
+function closestOnWall(w, x, y) {
+  const ex = w[2] - w[0], ey = w[3] - w[1];
+  const t = saturate(((x - w[0]) * ex + (y - w[1]) * ey) / Math.max(ex * ex + ey * ey, 1e-8));
+  return [w[0] + ex * t, w[1] + ey * t, t];
+}
+
+class Sand {
+  constructor(min, max, maxRadius, capacity, options) {
+    this.P = Object.assign({}, REAL, SWITCHES, options);
+    this.min = min; this.cell = maxRadius * 2.5;
+    this.nx = Math.ceil((max[0] - min[0]) / this.cell); this.ny = Math.ceil((max[1] - min[1]) / this.cell);
+    this.cap = capacity; this.n = 0; this.walls = []; this.wallRadius = 0.06; this.allAsleep = false; this.awake = 0;
+    const f = () => new Float64Array(capacity), i = () => new Int32Array(capacity);
+    this.fields = { px: f(), py: f(), vx: f(), vy: f(), r: f(), lx: f(), ly: f(), color: i(), still: i(), hold: i(), wake: i(), tag: i(), id: i() };
+    Object.assign(this, this.fields);
+    this.spare = {}; for (const k in this.fields) this.spare[k] = new this.fields[k].constructor(capacity);
+    this.cells = i(); this.starts = new Int32Array(this.nx * this.ny + 2); this.columnAwake = new Int32Array(this.nx);
+    this.strip = new Int32Array(STRIPS + 1); this.count = new Int32Array(STRIPS); this.fixed = new Uint8Array(capacity);
+    this.flags = new Uint8Array(capacity);
+    const c = capacity * CONTACTS_PER_GRAIN, g = () => new Float64Array(c);
+    this.a = new Int32Array(c); this.b = new Int32Array(c);
+    this.cnx = g(); this.cny = g(); this.gap = g(); this.push = g(); this.drag = g(); this.mu = g(); this.wa = g(); this.wb = g();
+    this.pairChecks = 0; this.nextId = 0;
+  }
+  spawn(x, y, r, o = {}) {
+    if (this.n >= this.cap) return;
+    const i = this.n++, hold = o.hold || 0, lx = o.vx || 0, ly = o.vy || 0;
+    this.px[i] = x; this.py[i] = y; this.r[i] = r; this.lx[i] = lx; this.ly[i] = ly; this.vx[i] = hold ? 0 : lx; this.vy[i] = hold ? 0 : ly;
+    this.hold[i] = hold; this.color[i] = o.color || 0; this.still[i] = 0; this.wake[i] = 0; this.tag[i] = o.tag || 0; this.id[i] = this.nextId++;
+    this.allAsleep = false;
+  }
+  isFixed(i) { return this.hold[i] > 0 || this.still[i] >= this.P.sleepSteps; }
+  columnOf(x) { return clamp(Math.floor((x - this.min[0]) / this.cell), 0, this.nx - 1); }
+  rowOf(y) { return clamp(Math.floor((y - this.min[1]) / this.cell), 0, this.ny - 1); }
+
+  step(dt) {
+    if (!this.n || this.allAsleep) return;
+    const h = dt / this.P.substeps;
+    for (let s = 0; s < this.P.substeps; s++) {
+      this.sort(h);
+      if (!this.awake) continue;
+      this.find(h); this.solve(); this.move(h);
+      for (let k = 0; k < this.P.separatePasses; k++) this.sweep(st => this.separateStrip(st, h));
+    }
+    this.sleep();
+  }
+  // Hai lượt: dải chẵn rồi dải lẻ. Bản thật chạy các dải trong một lượt trên nhiều nhân.
+  sweep(run) { for (let first = 0; first < 2; first++) for (let s = first; s < STRIPS; s += 2) run(s); }
+
+  sort(h) {
+    const P = this.P, n = this.n, ny = this.ny;
+    this.columnAwake.fill(0); this.starts.fill(0);
+    let awake = 0;
+    for (let i = 0; i < n; i++) {
+      const cx = this.columnOf(this.px[i]);
+      this.cells[i] = cx * ny + this.rowOf(this.py[i]);
+      if (this.isFixed(i)) continue;
+      this.columnAwake[cx]++; awake++;
+      this.vy[i] -= P.gravity * h;
+      const speed = Math.hypot(this.vx[i], this.vy[i]);
+      if (speed > P.maxSpeed) { this.vx[i] *= P.maxSpeed / speed; this.vy[i] *= P.maxSpeed / speed; }
+    }
+    const st = this.starts;
+    for (let i = 0; i < n; i++) st[this.cells[i] + 2]++;
+    for (let i = 2; i < st.length; i++) st[i] += st[i - 1];
+    for (let i = 0; i < n; i++) { const t = st[this.cells[i] + 1]++; for (const k in this.fields) this.spare[k][t] = this.fields[k][i]; }
+    [this.fields, this.spare] = [this.spare, this.fields]; Object.assign(this, this.fields);
+    for (let i = 0; i < n; i++) this.fixed[i] = this.isFixed(i) ? 1 : 0;
+    this.awake = awake;
+    let strip = 1, passed = 0; this.strip[0] = 0;
+    for (let x = 0; x < this.nx && strip < STRIPS && awake > 0; x++) {
+      passed += this.columnAwake[x];
+      if (passed * STRIPS >= strip * awake) this.strip[strip++] = st[(x + 1) * ny];
+    }
+    while (strip <= STRIPS) this.strip[strip++] = n;
+  }
+
+  find(h) {
+    this.pairChecks = 0;
+    for (let s = 0; s < STRIPS; s++) {
+      const first = this.strip[s], end = this.strip[s + 1], limit = end * CONTACTS_PER_GRAIN;
+      let w = first * CONTACTS_PER_GRAIN;
+      for (let i = first; i < end; i++) if (!this.fixed[i]) w = this.findWalls(i, w, limit, h);
+      if (this.P.grainContacts) for (let i = first; i < end; i++) {
+        if (this.fixed[i]) continue;
+        const cx = this.columnOf(this.px[i]), cy = this.rowOf(this.py[i]);
+        const y0 = Math.max(cy - 1, 0), y1 = Math.min(cy + 1, this.ny - 1);
+        for (let x = Math.max(cx - 1, 0); x <= Math.min(cx + 1, this.nx - 1); x++)
+          w = this.findGrains(i, this.starts[x * this.ny + y0], this.starts[x * this.ny + y1 + 1], w, limit, h);
+      }
+      this.count[s] = w - first * CONTACTS_PER_GRAIN;
+    }
+  }
+  findWalls(a, w, limit, h) {
+    const x = this.px[a], y = this.py[a], r = this.r[a], touching = r + this.wallRadius, P = this.P;
+    const reach = P.lookAhead ? touching + Math.hypot(this.vx[a], this.vy[a]) * h + r : touching;
+    for (const wall of this.walls) {
+      if (w >= limit) break;
+      const [qx, qy, t] = closestOnWall(wall, x, y), dx = qx - x, dy = qy - y, d = Math.hypot(dx, dy);
+      if (d >= reach) continue;
+      const tip = t <= 0 || t >= 1;
+      this.a[w] = a; this.b[w] = -1;
+      this.cnx[w] = d > 1e-6 ? dx / d : 0; this.cny[w] = d > 1e-6 ? dy / d : -1;
+      this.gap[w] = Math.max(d - touching, 0) / h; this.mu[w] = tip && !P.tipHasFriction ? 0 : P.wallFriction;
+      this.wa[w] = qx; this.wb[w] = qy; this.push[w] = 0; this.drag[w] = 0; w++;
+    }
+    return w;
+  }
+  findGrains(a, first, end, w, limit, h) {
+    const P = this.P;
+    for (let b = first; b < end && w < limit; b++) {
+      if (b === a) continue;
+      const otherFixed = this.fixed[b];
+      if (!otherFixed && b < a) continue;
+      this.pairChecks++;
+      const dx = this.px[b] - this.px[a], dy = this.py[b] - this.py[a], touching = this.r[a] + this.r[b];
+      const reach = P.lookAhead ? touching + Math.min(this.r[a], this.r[b]) * 0.5 : touching, d2 = dx * dx + dy * dy;
+      if (d2 >= reach * reach) continue;
+      const d = Math.sqrt(d2), nx = d > 1e-6 ? dx / d : 0, ny = d > 1e-6 ? dy / d : 1;
+      let share = P.lowerGrainShare;
+      if (!otherFixed && P.supportRule) {
+        const fall = -this.vy[ny > 0 ? a : b];
+        const impact = Math.abs((this.vx[a] - this.vx[b]) * nx + (this.vy[a] - this.vy[b]) * ny);
+        share = lerp(share, 1, saturate((fall - impact * P.impactWeight) / P.unsupportedSpeed));
+      }
+      const lower = lerp(1, share, saturate(Math.abs(ny) * 2));
+      this.a[w] = a; this.b[w] = b; this.cnx[w] = nx; this.cny[w] = ny;
+      this.gap[w] = Math.max(d - touching, 0) / h; this.mu[w] = P.friction;
+      this.wa[w] = ny > 0 ? lower : 1; this.wb[w] = otherFixed ? 0 : ny > 0 ? 1 : lower;
+      this.push[w] = 0; this.drag[w] = 0; w++;
+    }
+    return w;
+  }
+
+  solve() { for (let k = 0; k < this.P.iterations; k++) this.sweep(s => this.solveStrip(s)); }
+  solveStrip(s) {
+    const c0 = this.strip[s] * CONTACTS_PER_GRAIN, end = c0 + this.count[s];
+    for (let c = c0; c < end; c++) this.solveContact(c);
+  }
+  solveContact(c) {
+    const a = this.a[c], b = this.b[c], wall = b < 0, nx = this.cnx[c], ny = this.cny[c], tx = -ny, ty = nx;
+    const wa = wall ? 1 : this.wa[c], wb = wall ? 0 : this.wb[c], w = wa + wb;
+    const rx = (wall ? 0 : this.vx[b]) - this.vx[a], ry = (wall ? 0 : this.vy[b]) - this.vy[a];
+    const approach = rx * nx + ry * ny + this.gap[c];
+    if (this.push[c] === 0 && approach >= 0) return;
+    const before = this.P.accumulate ? this.push[c] : 0, push = Math.max(before - approach / w, 0);
+    let ix = nx * (push - before), iy = ny * (push - before); this.push[c] = push;
+    const limit = this.mu[c] * push, dragBefore = this.P.accumulate ? this.drag[c] : 0;
+    const drag = clamp(dragBefore - (rx * tx + ry * ty) / w, -limit, limit);
+    ix += tx * (drag - dragBefore); iy += ty * (drag - dragBefore); this.drag[c] = drag;
+    this.vx[a] -= ix * wa; this.vy[a] -= iy * wa;
+    if (!wall && !this.fixed[b]) { this.vx[b] += ix * wb; this.vy[b] += iy * wb; }
+  }
+
+  move(h) {
+    const P = this.P;
+    for (let s = 0; s < STRIPS; s++) {
+      const c0 = this.strip[s] * CONTACTS_PER_GRAIN, end = c0 + this.count[s];
+      for (let c = c0; c < end; c++) {
+        const a = this.a[c], b = this.b[c];
+        if (b < 0 || !this.fixed[b]) continue;
+        if (this.hold[b] > 0) { this.flags[a] = Math.max(this.flags[a], 1); continue; }
+        const moving = Math.hypot(this.vx[a], this.vy[a]) > P.sleepSpeed;
+        const reach = Math.min(moving ? P.wakeLayers : this.wake[a] - 1, 255);
+        if (reach > this.flags[b]) this.flags[b] = reach;
+      }
+    }
+    for (let i = 0; i < this.n; i++) {
+      if (this.flags[i]) { this.still[i] = 0; this.wake[i] = this.flags[i]; this.flags[i] = 0; }
+      this.px[i] += this.vx[i] * h; this.py[i] += this.vy[i] * h;
+    }
+  }
+
+  separateStrip(s, h) {
+    const c0 = this.strip[s] * CONTACTS_PER_GRAIN, end = c0 + this.count[s], P = this.P;
+    for (let c = c0; c < end; c++) {
+      const a = this.a[c], b = this.b[c];
+      if (b < 0) {
+        const ox = this.wa[c] - this.px[a], oy = this.wb[c] - this.py[a], reach = this.r[a] + this.wallRadius;
+        const depth = reach - (ox * this.cnx[c] + oy * this.cny[c]);
+        if (depth <= 0 || Math.hypot(ox, oy) >= reach) continue;
+        this.px[a] -= this.cnx[c] * depth; this.py[a] -= this.cny[c] * depth;
+        continue;
+      }
+      const dx = this.px[b] - this.px[a], dy = this.py[b] - this.py[a], d = Math.hypot(dx, dy);
+      const overlap = this.r[a] + this.r[b] - this.r[a] * 0.02 - d;
+      if (overlap <= 0 || d < 1e-6) continue;
+      const m = Math.min(overlap * 0.8, this.r[a] * 0.4), x = dx / d * m, y = dy / d * m;
+      let ka = 0.5, kb = 0.5;
+      if (this.fixed[b]) { ka = 1; kb = 0; }
+      else if (P.separationFavoursUpper) { const low = lerp(1, P.lowerGrainShare, saturate(Math.abs(dy / d) * 2)); const wa = dy > 0 ? low : 1, wb = dy > 0 ? 1 : low; ka = wa / (wa + wb); kb = 1 - ka; }
+      this.px[a] -= x * ka; this.py[a] -= y * ka; this.px[b] += x * kb; this.py[b] += y * kb;
+      if (P.separationAddsSpeed) { this.vx[a] -= x * ka / h; this.vy[a] -= y * ka / h; if (kb) { this.vx[b] += x * kb / h; this.vy[b] += y * kb / h; } }
+    }
+  }
+
+  sleep() {
+    const P = this.P; let awake = 0;
+    for (let i = 0; i < this.n; i++) {
+      if (this.hold[i] > 0) { if (--this.hold[i] === 0) { this.vx[i] = this.lx[i]; this.vy[i] = this.ly[i]; } awake++; continue; }
+      const still = Math.hypot(this.vx[i], this.vy[i]) < P.sleepSpeed;
+      this.still[i] = still && P.sleep ? Math.min(this.still[i] + 1, P.sleepSteps) : 0;
+      if (still && this.wake[i] > 0) this.wake[i]--;
+      if (!still) this.wake[i] = Math.min(this.wake[i], P.wakeLayers);
+      if (this.still[i] >= P.sleepSteps) this.vx[i] = this.vy[i] = 0; else awake++;
+    }
+    this.awake = awake; this.allAsleep = awake === 0;
+  }
+
+  // Thay danh sách tường; hạt đang tựa vào mảnh tường vừa mất thì thức dậy (RebuildSolids + WakeAt).
+  setWalls(walls) {
+    const gone = this.walls.filter(o => !walls.some(w => w.every((v, k) => v === o[k])));
+    this.walls = walls;
+    if (gone.length && this.P.wakeAll) { for (let i = 0; i < this.n; i++) { this.still[i] = 0; this.wake[i] = 255; } this.allAsleep = false; return; }
+    if (this.P.wakeOnWallGone) for (const w of gone) for (let i = 0; i < this.n; i++) {
+      if (!this.still[i]) continue;
+      const [qx, qy] = closestOnWall(w, this.px[i], this.py[i]);
+      if (Math.hypot(qx - this.px[i], qy - this.py[i]) > this.wallRadius + this.r[i] * 3) continue;
+      this.still[i] = 0; this.wake[i] = 255; this.allAsleep = false;
+    }
+  }
+  removeBelow(height, onRemoved) {
+    if (this.allAsleep) return;
+    for (let i = this.n - 1; i >= 0; i--) if (this.py[i] < height) {
+      onRemoved && onRemoved(this.color[i], this.tag[i]);
+      const last = --this.n; for (const k in this.fields) this.fields[k][i] = this.fields[k][last];
+    }
+  }
+
+  // ---- Số đo cho phần đọc kết quả dưới mỗi demo, không phải một phần của mô phỏng ----
+  squash() { // hạt lún vào hạt gần nhất, theo tổng hai bán kính
+    const all = [];
+    for (let i = 0; i < this.n; i++) {
+      if (this.hold[i] > 0) continue;
+      let worst = 0;
+      for (let j = 0; j < this.n; j++) if (j !== i && this.hold[j] <= 0) {
+        const dx = this.px[i] - this.px[j]; if (dx > this.cell || dx < -this.cell) continue;
+        const dy = this.py[i] - this.py[j]; if (dy > this.cell || dy < -this.cell) continue;
+        worst = Math.max(worst, 1 - Math.hypot(dx, dy) / (this.r[i] + this.r[j]));
+      }
+      all.push(worst);
+    }
+    all.sort((x, y) => x - y);
+    return all.length ? [all[all.length >> 1], all[Math.floor(all.length * 0.95)]] : [0, 0];
+  }
+}
+
+const RELEASE = { riseSpeed: 2.2, spreadSpeed: 1.4, scatterSpeed: 0.5, burstShare: 0.06, burstSpeed: 3 };
+function crumble(sand, x, y, half, spacing, color, rnd, release = RELEASE) {
+  const reach = Math.ceil(half / spacing); let made = 0;
+  for (let j = -reach; j <= reach; j++) for (let i = -reach; i <= reach; i++) {
+    const ox = i * spacing, oy = j * spacing;
+    if (Math.abs(ox) + Math.abs(oy) > half || sand.n >= sand.cap) continue;
+    const burst = rnd.float() < release.burstShare; let vx, vy, hold = 0;
+    if (burst) { vx = rnd.float(-1, 1); vy = rnd.float(0.3, 1); const k = rnd.float(0.5, 1) * release.burstSpeed / Math.hypot(vx, vy); vx *= k; vy *= k; }
+    else {
+      vx = ox / half * release.spreadSpeed + rnd.float(-1, 1) * release.scatterSpeed; vy = -rnd.float() * release.scatterSpeed;
+      hold = Math.max((oy + half) / release.riseSpeed + rnd.float(-0.04, 0.04), 0);
+    }
+    sand.spawn(x + ox, y + oy, spacing * rnd.float(0.32, 0.5), { vx, vy, hold: Math.round(hold * 60), color }); made++;
+  }
+  return made;
+}
+
+// Bàn mẫu: đúng toạ độ trong scene RoundSand.unity.
+const BLOCKS = [[-1.53, 1.2, 0], [-0.51, 1.2, 1], [0.51, 1.2, 2], [1.53, 1.2, 3], [-1.02, 1.71, 4], [0, 1.71, 0], [1.02, 1.71, 1], [-0.51, 2.22, 2], [0.51, 2.22, 3], [0, 2.73, 4]];
+const SIDE = [[3, 4], [3, -1.3], [2.6, -1.87], [0.385, -2.4], [0.385, -2.75]];
+const polyline = pts => pts.slice(1).map((p, i) => [...pts[i], ...p]);
+const FUNNEL = [...polyline(SIDE), ...polyline(SIDE.map(([x, y]) => [-x, y]))];
+const GATE = [[-0.385, -2.6, 0.385, -2.6]];
+const SPOUT_Y = -4.15;
+function diamond([x, y], half = 0.5) {
+  const r = half * 0.94 - 0.06 * Math.SQRT2;
+  return [[x, y + r, x + r, y], [x + r, y, x, y - r], [x, y - r, x - r, y], [x - r, y, x, y + r]];
+}
+class Board {
+  constructor(spacing, options, seed = 7) {
+    this.spacing = spacing; this.sand = new Sand([-3.2, -4.2], [3.2, 4.2], spacing / 2, 12000, options);
+    this.rnd = new Rand(seed); this.solid = BLOCKS.map(() => true); this.clock = BLOCKS.map(() => -1); this.gateOpen = false;
+    this.left = [0, 0, 0, 0, 0]; this.made = 0; this.rebuild();
+  }
+  rebuild() { this.sand.setWalls([...FUNNEL, ...(this.gateOpen ? [] : GATE), ...BLOCKS.flatMap((b, i) => this.solid[i] ? diamond(b) : [])]); }
+  pop(i) { if (this.clock[i] < 0) this.clock[i] = 0; }
+  setGate(open) { this.gateOpen = open; this.rebuild(); }
+  step(dt = 1 / 60) {
+    let changed = false;
+    for (let i = 0; i < BLOCKS.length; i++) if (this.clock[i] >= 0 && this.solid[i]) {
+      this.clock[i] += dt;
+      if (this.clock[i] >= 0.1 - 1e-9) { this.solid[i] = false; changed = true; const b = BLOCKS[i]; this.made += crumble(this.sand, b[0], b[1], 0.5, this.spacing, b[2], this.rnd); }
+    }
+    if (changed) this.rebuild();
+    this.sand.step(dt); this.sand.removeBelow(SPOUT_Y, c => this.left[c]++);
+  }
+}
+
+// ===== Khung chạy demo: chỉ chạy khi người đọc bấm hoặc kéo, dừng khi cảnh xong hay trôi khỏi màn hình =====
+const css = getComputedStyle(document.documentElement), color = n => css.getPropertyValue(n).trim();
+const K = { bg: color('--bg'), bg2: color('--bg2'), bg3: color('--bg3'), tx: color('--tx'), tx2: color('--tx2'), ac: color('--ac'),
+  pu: color('--ac2'), gr: color('--gr'), or: color('--or'), rd: color('--rd'), bd: color('--bd') };
+const SANDS = ['#f5433f', '#ffd500', '#1f5bff', '#35c81e', '#8a4030'];
+const LAYERS = ['#58a6ff', '#ffd500', '#f5433f'];
+const $ = (t, attrs = {}, ...kids) => { const e = document.createElement(t); for (const k in attrs) k === 'text' ? e.textContent = attrs[k] : e.setAttribute(k, attrs[k]); e.append(...kids); return e; };
+const num = (x, d = 2) => x.toFixed(d).replace('.', ',');
+
+class Canvas {
+  constructor(parent, height, label) {
+    this.el = $('canvas', { role: 'img', 'aria-label': label }); this.height = height; parent.append(this.el); this.g = this.el.getContext('2d'); this.fit();
+  }
+  fit() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), w = this.el.parentElement.clientWidth || 300;
+    this.w = w; this.h = this.height; this.el.style.height = this.h + 'px';
+    this.el.width = Math.round(w * dpr); this.el.height = Math.round(this.h * dpr); this.g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  clear() { this.g.clearRect(0, 0, this.w, this.h); }
+}
+// Phép đổi từ toạ độ bàn chơi sang điểm ảnh cho một ô vẽ.
+function makeView([x0, y0, x1, y1], px, py, pw, ph) {
+  const s = Math.min(pw / (x1 - x0), ph / (y1 - y0)), ox = px + (pw - s * (x1 - x0)) / 2, oy = py + (ph - s * (y1 - y0)) / 2;
+  return { s, px, py, pw, ph, x: x => ox + (x - x0) * s, y: y => oy + (y1 - y) * s, inv: (sx, sy) => [(sx - ox) / s + x0, y1 - (sy - oy) / s] };
+}
+function drawWalls(g, v, walls, r = 0.06, col = K.tx2) {
+  g.strokeStyle = col; g.lineWidth = Math.max(r * 2 * v.s, 1); g.lineCap = 'round'; g.beginPath();
+  for (const w of walls) { g.moveTo(v.x(w[0]), v.y(w[1])); g.lineTo(v.x(w[2]), v.y(w[3])); } g.stroke();
+}
+function drawGrains(g, v, S, colors, pick) {
+  const paths = colors.map(() => new Path2D());
+  for (let i = 0; i < S.n; i++) {
+    const x = v.x(S.px[i]), y = v.y(S.py[i]), r = S.r[i] * v.s * 1.05, p = paths[pick(S, i)];
+    if (r < 1.3) p.rect(x - r, y - r, 2 * r, 2 * r); else { p.moveTo(x + r, y); p.arc(x, y, r, 0, 6.2832); }
+  }
+  paths.forEach((p, k) => { g.fillStyle = colors[k]; g.fill(p); });
+}
+function text(g, s, x, y, col = K.tx2, size = 12, align = 'left') { g.fillStyle = col; g.font = `${size}px ui-monospace,Consolas,monospace`; g.textAlign = align; g.fillText(s, x, y); }
+function arrow(g, x0, y0, x1, y1, col, w = 2) {
+  const d = Math.hypot(x1 - x0, y1 - y0); if (d < 1.5) return; const ux = (x1 - x0) / d, uy = (y1 - y0) / d, h = Math.min(8, d * 0.5);
+  g.strokeStyle = g.fillStyle = col; g.lineWidth = w; g.lineCap = 'butt'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 - ux * h * .8, y1 - uy * h * .8); g.stroke();
+  g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - ux * h - uy * h * .5, y1 - uy * h + ux * h * .5); g.lineTo(x1 - ux * h + uy * h * .5, y1 - uy * h - ux * h * .5); g.fill();
+}
+
+const demos = new Map();
+class Demo {
+  constructor(id, o) {
+    this.o = o; this.id = id; const root = document.getElementById(id); this.root = root; root.replaceChildren();
+    root.append($('div', { class: 'demo-title', text: o.title }));
+    this.cv = new Canvas(root.appendChild($('div', { class: 'stage' })), o.height || 300, o.title);
+    this.values = {}; this.sync = {}; this.running = false; this.frame = 0; this.bar = root.appendChild($('div', { class: 'ctrl' }));
+    if (o.sim) {
+      this.playButton = this.button(this.bar, 'Chạy', () => this.running ? this.pause() : this.play(), 'go');
+      this.button(this.bar, 'Làm lại', () => { this.reset(); this.play(); });
+    }
+    for (const b of o.buttons || []) this.button(this.bar, b[0], () => { b[1](this); this.o.sim && b[2] !== false ? this.play() : this.request(); });
+    this.controls = root.appendChild($('div', { class: 'sliders' }));
+    for (const c of o.controls || []) this.control(c);
+    this.out = root.appendChild($('div', { class: 'readout', 'aria-live': 'off' }));
+    if (o.cap) root.append($('p', { class: 'cap', text: o.cap }));
+    if (o.init) o.init(this);
+    this.reset(); demos.set(id, this);
+    new IntersectionObserver(e => { if (!e[e.length - 1].isIntersecting) this.pause(); }).observe(root);
+  }
+  button(parent, label, run, cls = '') { const b = $('button', { type: 'button', class: cls, text: label }); b.addEventListener('click', run); parent.append(b); return b; }
+  control(c) {
+    const { key, label } = c; this.values[key] = c.value;
+    const changed = () => { if (this.o.sim) { if (c.live) return this.request(); this.reset(); this.play(); } else { this.o.change && this.o.change(this, key); this.request(); } };
+    if (c.type === 'check') {
+      const i = $('input', { type: 'checkbox' }); i.checked = c.value; i.addEventListener('change', () => { this.values[key] = i.checked; changed(); });
+      this.sync[key] = () => i.checked = this.values[key]; this.controls.append($('label', { class: 'chk' }, i, label)); return;
+    }
+    const i = $('input', { type: 'range', min: c.min, max: c.max, step: c.step }), b = $('b'), d = c.digits ?? (String(c.step).split('.')[1] || '').length;
+    const show = () => { b.textContent = num(+this.values[key], d); b.className = c.value === this.values[key] ? '' : 'off'; };
+    i.value = c.value; show(); i.addEventListener('input', () => { this.values[key] = +i.value; show(); changed(); });
+    this.sync[key] = () => { i.value = this.values[key]; show(); };
+    this.controls.append($('label', { class: 'rng' }, $('span', { text: label }), i, b));
+  }
+  set(values) { for (const c of this.o.controls || []) this.values[c.key] = c.value; Object.assign(this.values, values); for (const k in this.sync) this.sync[k](); this.reset(); }
+  reset() { this.o.reset && this.o.reset(this); this.time = 0; this.request(); }
+  play() { if (!this.o.sim) return; if (this.running) return; if (this.o.done && this.o.done(this)) this.reset(); this.running = true; this.last = 0; this.pending = 0; this.playButton.textContent = 'Dừng'; this.request(); }
+  pause() { this.running = false; if (this.playButton) this.playButton.textContent = 'Chạy'; cancelAnimationFrame(this.frame); this.frame = 0; }
+  request() { if (!this.frame) this.frame = requestAnimationFrame(t => this.tick(t)); }
+  tick(t) {
+    this.frame = 0;
+    if (this.running) {
+      this.pending = Math.min(this.pending + (this.last ? (t - this.last) / 1000 : 1 / 60), 2 / 60 + 1e-6); this.last = t;
+      while (this.pending >= 1 / 60 - 1e-4) { this.pending -= 1 / 60; this.o.step(this); this.time++; }
+      if (this.o.done && this.o.done(this)) this.pause();
+    }
+    this.draw(); if (this.running) this.request();
+  }
+  draw() { this.cv.clear(); const s = this.o.draw(this, this.cv.g, this.cv.w, this.cv.h); if (s !== undefined) this.out.textContent = s; }
+}
+let resizeFrame = 0;
+addEventListener('resize', () => { cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(() => demos.forEach(d => { if (Math.abs(d.cv.w - d.cv.el.parentElement.clientWidth) > 1) { d.cv.fit(); d.request(); } })); });
+const guard = (id, build) => { try { build(id); } catch (e) { console.error(id, e); } };
+
+// Hai ô cạnh nhau, cùng cảnh, cùng số ngẫu nhiên: trái là số của bản thật, phải là số người đọc chỉnh.
+function pairDemo(id, o) {
+  guard(id, () => new Demo(id, Object.assign({
+    sim: true,
+    reset(d) { d.a = o.scene({}); d.b = o.scene(o.options ? o.options(d.values) : d.values); },
+    step(d) { d.a.step(d.time); d.b.step(d.time); },
+    done: d => d.time >= o.length,
+    draw(d, g, w, h) {
+      const gap = 10, pw = (w - gap) / 2;
+      [d.a, d.b].forEach((s, k) => {
+        const px = k * (pw + gap); g.fillStyle = K.bg; g.fillRect(px, 0, pw, h);
+        g.save(); g.beginPath(); g.rect(px, 0, pw, h); g.clip();
+        const v = makeView(o.view, px, 22, pw, h - 22); drawWalls(g, v, s.sand.walls); drawGrains(g, v, s.sand, o.colors || SANDS, o.pick || ((S, i) => S.color[i])); g.restore();
+        g.fillStyle = K.bg; g.fillRect(px, 0, k ? 100 : 72, 22); text(g, k ? 'Số bạn chỉnh' : 'Bản thật', px + 8, 15, k ? K.or : K.gr, 12);
+      });
+      if (d.running && d.time % 10) return undefined;
+      return `t = ${num(d.time / 60, 1)} s · bản thật: ${o.measure(d.a)} · bạn chỉnh: ${o.measure(d.b)}`;
+    }
+  }, o)));
+}
+const pct = x => Math.round(x * 100) + '%';
+const measureSquash = s => { const q = s.sand.squash(); return `lún ${pct(q[0])} (giữa), ${pct(q[1])} (tệ nhất 5%)`; };
+
+// ---- Các cảnh dùng chung ----
+function tankScene(options) {
+  const W = 0.8, m = 0.2, sp = 0.035, rnd = new Rand(7);
+  const walls = [[-W, 2.2, -W, .35], [-W, .35, -m - .06, 0], [-m - .06, 0, -m - .06, -.2], [W, 2.2, W, .35], [W, .35, m + .06, 0], [m + .06, 0, m + .06, -.2]];
+  const S = new Sand([-W - .1, -.8], [W + .1, 2.3], sp / 2, 2400, options); S.setWalls([...walls, [-m - .06, -.1, m + .06, -.1]]);
+  for (let y = .45; y < 1.75; y += sp) for (let x = -W + .09; x < W - .09; x += sp) S.spawn(x + rnd.float(-.003, .003), y, sp * rnd.float(.32, .5), { vx: rnd.float(-.2, .2) });
+  const total = S.n, out = [0, 0, 0];
+  for (let i = 0; i < total; i++) S.tag[i] = 1;
+  return { sand: S, total, out, step(t) {
+    if (t === 130) { const h = Array.from(S.py.slice(0, S.n)).sort((a, b) => a - b); for (let i = 0; i < S.n; i++) S.tag[i] = S.py[i] < h[total / 3 | 0] ? 0 : S.py[i] < h[2 * total / 3 | 0] ? 1 : 2; }
+    if (t === 150) S.setWalls(walls);
+    S.step(1 / 60); S.removeBelow(-.6, (c, tag) => out[tag]++);
+  } };
+}
+function heapScene(options, count = 460) {
+  const sp = .05, rnd = new Rand(7), S = new Sand([-3, -.4], [3, 3], sp / 2, 700, options); S.setWalls([[-1.7, 0, 1.7, 0]]);
+  return { sand: S, step(t) {
+    if (t % 4 === 0 && S.nextId < count) for (let k = -2; k <= 2; k++) S.spawn(k * sp * 1.05 + rnd.float(-.01, .01), 2.15, sp * rnd.float(.32, .5), { vy: -1, color: (S.nextId / 92) | 0 });
+    S.step(1 / 60); S.removeBelow(-.3);
+  } };
+}
+function heapSize(s) {
+  const S = s.sand, xs = [], ys = []; for (let i = 0; i < S.n; i++) if (S.py[i] < 1.95) { xs.push(Math.abs(S.px[i])); ys.push(S.py[i]); }
+  if (xs.length < 20) return 'chưa có đụn'; xs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
+  return `cao ${num(ys[ys.length - 3])}, nửa rộng ${num(xs[xs.length * .9 | 0])}`;
+}
+function doubleScene(options) {
+  const sp = .04, rnd = new Rand(7), S = new Sand([-1.7, -.4], [1.7, 2.3], sp / 2, 900, options), quiet = { ...RELEASE, burstShare: 0 }; S.setWalls([[-1.5, 0, 1.5, 0]]);
+  crumble(S, -.1, 1, .5, sp, 0, rnd, quiet); crumble(S, .1, 1.1, .5, sp, 1, rnd, quiet);
+  return { sand: S, jumps: 0, step() { S.step(1 / 60); S.removeBelow(-.3); for (let i = 0; i < S.n; i++) if (S.hold[i] <= 0 && S.vy[i] > .5) this.jumps++; } };
+}
+function holeScene(options) {
+  const sp = .045, S = new Sand([-1.4, -.8], [1.4, 1.7], sp / 2, 1800, options), rnd = new Rand(7);
+  const walls = [[-1.2, 0, -.15, 0], [.15, 0, 1.2, 0], [-1.2, 0, -1.2, 1.5], [1.2, 0, 1.2, 1.5]]; S.setWalls([...walls, [-.15, 0, .15, 0]]);
+  for (let y = .1; y < .95; y += sp) for (let x = -1.1; x < 1.1; x += sp) S.spawn(x + rnd.float(-.004, .004), y, sp * rnd.float(.32, .5));
+  const total = S.n; return { sand: S, total, step(t) { if (t === 110) S.setWalls(walls); S.step(1 / 60); S.removeBelow(-.6); } };
+}
+
+// ---- 1 · Bàn chơi ----
+guard('d-board', id => new Demo(id, {
+  title: 'Bàn chơi thu nhỏ: chạm vào khối để đập, mở cổng để cát chảy', height: 520, sim: true,
+  cap: 'Đập khối trên cao trước thì cát nằm lại trên lưng khối bên dưới. Mở cổng khi đụn đã yên: chỉ cát dựa vào cổng thức dậy, rồi lan dần lên.',
+  controls: [{ type: 'check', key: 'dense', label: 'Đúng mật độ scene thật (10130 hạt, máy yếu sẽ chậm)', value: false }],
+  buttons: [['Đập hết', d => BLOCKS.forEach((_, i) => d.board.pop(i))], ['Đóng/mở cổng', d => d.board.setGate(!d.board.gateOpen)]],
+  init(d) {
+    d.cv.el.style.cursor = 'pointer';
+    d.cv.el.addEventListener('click', e => { const b = d.cv.el.getBoundingClientRect(), [x, y] = d.view.inv(e.clientX - b.left, e.clientY - b.top); BLOCKS.forEach((c, i) => { if (Math.abs(x - c[0]) + Math.abs(y - c[1]) < .5) { d.board.pop(i); d.play(); } }); });
+  },
+  reset(d) { d.board = new Board(d.values.dense ? .0225 : .045); },
+  step(d) { d.board.step(); },
+  done: d => d.board.sand.allAsleep && !d.board.clock.some((c, i) => c >= 0 && d.board.solid[i]),
+  draw(d, g, w, h) {
+    const v = d.view = makeView([-3.2, -4.3, 3.2, 3.4], 0, 0, w, h), B = d.board; drawWalls(g, v, FUNNEL); if (!B.gateOpen) drawWalls(g, v, GATE, .06, K.or);
+    drawGrains(g, v, B.sand, SANDS, (S, i) => S.color[i]);
+    BLOCKS.forEach((b, i) => { if (!B.solid[i]) return; const r = .47 * (1 + .2 * Math.max(B.clock[i], 0) / .1) * v.s, x = v.x(b[0]), y = v.y(b[1]); g.fillStyle = SANDS[b[2]]; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.fill(); });
+    g.strokeStyle = K.rd; g.lineWidth = 1; g.setLineDash([5, 5]); g.beginPath(); g.moveTo(v.x(-1.2), v.y(SPOUT_Y)); g.lineTo(v.x(1.2), v.y(SPOUT_Y)); g.stroke(); g.setLineDash([]); text(g, 'vạch đếm', v.x(1.25), v.y(SPOUT_Y) + 4, K.rd, 11);
+    return `cát trên bàn ${B.sand.n} · đang thức ${B.sand.allAsleep ? 0 : Math.min(B.sand.awake, B.sand.n)} · đã qua phễu theo màu: đỏ ${B.left[0]}, vàng ${B.left[1]}, xanh dương ${B.left[2]}, xanh lá ${B.left[3]}, nâu ${B.left[4]}`;
+  }
+}));
+
+// ---- 2 · Một bước con, từng chặng ----
+guard('d-step', id => new Demo(id, {
+  title: 'Một bước con, đi từng chặng', height: 330,
+  buttons: [['Chặng tiếp theo', d => advance(d)]],
+  reset(d) {
+    const S = d.S = new Sand([-.5, -.12], [.5, .6], .045, 80, {}); S.setWalls([[-.38, .5, -.3, 0], [-.3, 0, .3, 0], [.3, 0, .38, .5]]); const rnd = new Rand(11);
+    for (let y = .15; y < .55; y += .1) for (let x = -.22; x < .26; x += .1) S.spawn(x + rnd.float(-.01, .01), y, .09 * rnd.float(.36, .5));
+    for (let i = 0; i < 12; i++) S.step(1 / 60); d.stage = -1; d.old = null; advance(d);
+  },
+  draw(d, g, w, h) {
+    const S = d.S, v = makeView([-.5, -.09, .5, .56], 0, 0, w, h), names = ['1 · Xếp hạt vào ô, cộng trọng lực', '2 · Tìm tiếp xúc', '3 · Giải vận tốc', '4 · Dời vị trí', '5 · Tách chồng lấn'];
+    if (d.stage === 0) { g.strokeStyle = K.bd; g.lineWidth = 1; g.beginPath(); for (let x = 0; x <= S.nx; x++) { const X = v.x(S.min[0] + x * S.cell); g.moveTo(X, 0); g.lineTo(X, h); } for (let y = 0; y <= S.ny; y++) { const Y = v.y(S.min[1] + y * S.cell); g.moveTo(0, Y); g.lineTo(w, Y); } g.stroke(); }
+    drawWalls(g, v, S.walls, .06, K.bd);
+    if (d.old && d.stage >= 3) { g.strokeStyle = K.tx2; g.lineWidth = 1; for (const o of d.old) { g.beginPath(); g.arc(v.x(o[0]), v.y(o[1]), o[2] * v.s, 0, 6.3); g.stroke(); } }
+    for (let i = 0; i < S.n; i++) { g.fillStyle = K.bg3; g.strokeStyle = K.ac; g.lineWidth = 1.5; g.beginPath(); g.arc(v.x(S.px[i]), v.y(S.py[i]), S.r[i] * v.s, 0, 6.3); g.fill(); g.stroke(); }
+    if (d.stage === 0) for (let i = 0; i < S.n; i++) text(g, i, v.x(S.px[i]), v.y(S.py[i]) + 4, K.tx, 11, 'center');
+    if (d.stage === 1 || d.stage === 2) for (let s = 0; s < STRIPS; s++) for (let c = S.strip[s] * 12, e = c + S.count[s]; c < e; c++) {
+      const a = S.a[c], b = S.b[c], x = b < 0 ? S.wa[c] : S.px[b], y = b < 0 ? S.wb[c] : S.py[b];
+      if (d.stage === 2 && S.push[c] <= 0) continue; g.strokeStyle = b < 0 ? K.or : K.gr; g.lineWidth = d.stage === 1 ? 1.5 : Math.min(1 + S.push[c] * 25, 9); g.beginPath(); g.moveTo(v.x(S.px[a]), v.y(S.py[a])); g.lineTo(v.x(x), v.y(y)); g.stroke();
+    }
+    if (d.stage === 0 || d.stage === 2) for (let i = 0; i < S.n; i++) arrow(g, v.x(S.px[i]), v.y(S.py[i]), v.x(S.px[i] + S.vx[i] * .1), v.y(S.py[i] + S.vy[i] * .1), K.pu, 2);
+    text(g, names[d.stage], 8, 16, K.tx, 13);
+    return ['Mỗi hạt có số thứ tự mới, đi theo cột từ trái sang phải. Mũi tên tím là vận tốc sau khi cộng trọng lực.', 'Cam: hạt với tường. Xanh: hạt với hạt. Có đường nối chưa chắc đã chạm, chỉ là đủ gần để phải xét.', 'Đường càng dày thì lực đẩy càng lớn, đáy gánh nhiều hơn đỉnh. Mũi tên gần như mất: trọng lực đã bị đẩy lại.', 'Hạt đi một đoạn bằng vận tốc nhân thời gian. Viền xám là vị trí trước khi dời.', 'Cặp nào còn đè lên nhau thì được dời ra. Vận tốc không đổi. Bấm tiếp để sang bước con sau.'][d.stage];
+  }
+}));
+function advance(d) {
+  const S = d.S, h = 1 / 180; d.stage = (d.stage + 1) % 5;
+  if (d.stage === 0) { S.still.fill(0); S.sort(h); } else if (d.stage === 1) S.find(h); else if (d.stage === 2) S.solve();
+  else if (d.stage === 3) { d.old = Array.from({ length: S.n }, (_, i) => [S.px[i], S.py[i], S.r[i]]); S.move(h); }
+  else for (let k = 0; k < 5; k++) S.sweep(s => S.separateStrip(s, h));
+}
+
+// ---- 3, 4 · Bắn một hạt vào tường ----
+function shotDemo(id, title, lookAhead, cap) {
+  guard(id, () => new Demo(id, {
+    title, height: 260, cap,
+    controls: [{ key: 'speed', label: 'Tốc độ hạt', min: 2, max: 60, step: 1, value: 20 }, { key: 'substeps', label: 'Số bước con', min: 1, max: 6, step: 1, value: 3 }, { key: 'maxSpeed', label: 'MaxSpeed', min: 3, max: 60, step: 1, value: lookAhead ? 7 : 60 },
+      { type: 'check', key: 'lookAhead', label: 'Nhìn trước tường (closingSpeed)', value: lookAhead }],
+    draw(d, g, w, h) {
+      const V = d.values, S = new Sand([-1, -4], [1, 3], .05, 2, V), pts = [[0, 1.25]]; S.setWalls([[-1, 0, 1, 0]]); S.spawn(0, 1.25, .05, { vy: -V.speed });
+      const move = S.move.bind(S); S.move = x => { move(x); pts.push([0, S.py[0]]); }; for (let i = 0; i < 60 && pts.length < 60 && S.py[0] > -1; i++) S.step(1 / 60);
+      const rest = pts.findIndex((p, i) => i > 1 && Math.abs(p[1] - pts[i - 1][1]) < 1e-3); if (rest > 0) pts.length = Math.min(pts.length, rest + 4);
+      const v = makeView([0, -.75, 1, 1.4], 0, 0, w, h), dx = Math.min(46, (w - 40) / pts.length);
+      g.strokeStyle = K.tx2; g.lineWidth = .12 * v.s; g.beginPath(); g.moveTo(0, v.y(0)); g.lineTo(w, v.y(0)); g.stroke();
+      let through = false; g.strokeStyle = K.bd; g.lineWidth = 1; g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](20 + i * dx, v.y(p[1]))); g.stroke();
+      pts.forEach((p, i) => { const X = 20 + i * dx; if (p[1] < 0) through = true; g.fillStyle = p[1] < .1 ? K.rd : K.ac; g.beginPath(); g.arc(X, v.y(p[1]), .05 * v.s, 0, 6.3); g.fill(); });
+      const speed = Math.min(V.speed, V.maxSpeed); return `mỗi chấm là một bước con · đi ${num(speed / 60 / V.substeps, 3)} mỗi bước con, tường dày 0,12 · ${through ? 'XUYÊN TƯỜNG' : pts.some(p => p[1] < .1) ? 'lún vào tường rồi mới bị đẩy ra' : 'dừng đúng mặt tường'}`;
+    }
+  }));
+}
+shotDemo('d-fall', 'Một hạt lao vào tường, vẽ theo từng bước con', false, 'Số ở đây cố ý lớn hơn trong game để thấy rõ. Đang tắt nhìn trước và nới MaxSpeed; mục 4 bật lại.');
+shotDemo('d-ahead', 'Cùng cảnh, có nhìn trước tường', true, 'Để nguyên MaxSpeed 7 và bật nhìn trước là số của bản thật. Tắt nhìn trước rồi tăng MaxSpeed để thấy vì sao cần cả hai.');
+
+// ---- 4 · Điểm gần nhất ----
+function dragOn(d, run) {
+  const el = d.cv.el, at = e => { const b = el.getBoundingClientRect(); run(d.view.inv(e.clientX - b.left, e.clientY - b.top)); d.request(); };
+  el.style.cursor = 'grab'; el.style.touchAction = 'none';
+  el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); d.drag = true; at(e); }); el.addEventListener('pointermove', e => d.drag && at(e));
+  for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, () => d.drag = false);
+}
+guard('d-wall', id => new Demo(id, {
+  title: 'Kéo hạt quanh một đoạn tường', height: 280, controls: [{ key: 'speed', label: 'Tốc độ hạt', min: 0, max: 7, step: .5, value: 4 }],
+  init(d) { d.p = [-.02, .13]; dragOn(d, p => d.p = p); },
+  draw(d, g, w, h) {
+    const v = d.view = makeView([-.36, -.17, .36, .23], 0, 0, w, h), W = [-.2, -.05, .16, .03], R = .06, r = .01125, [x, y] = d.p; drawWalls(g, v, [W], R, K.bg3); drawWalls(g, v, [W], 1 / v.s, K.tx2);
+    const [qx, qy, t] = closestOnWall(W, x, y), dist = Math.hypot(qx - x, qy - y), touching = r + R, reach = touching + d.values.speed / 180 + r;
+    const ring = (q, col, dash) => { g.strokeStyle = col; g.lineWidth = 1.5; g.setLineDash(dash); g.beginPath(); g.arc(v.x(x), v.y(y), q * v.s, 0, 6.3); g.stroke(); g.setLineDash([]); }; ring(reach, K.or, [6, 5]); ring(touching, K.rd, [2, 3]);
+    g.fillStyle = K.ac; g.beginPath(); g.arc(v.x(x), v.y(y), r * v.s, 0, 6.3); g.fill(); g.fillStyle = K.gr; g.beginPath(); g.arc(v.x(qx), v.y(qy), 5, 0, 6.3); g.fill();
+    if (dist > 1e-6) arrow(g, v.x(x), v.y(y), v.x(x + (qx - x) / dist * .05), v.y(y + (qy - y) / dist * .05), K.pu, 3);
+    const tip = t <= 0 || t >= 1; text(g, 'điểm gần nhất', v.x(qx) + 8, v.y(qy) + 16, K.gr);
+    return `khoảng cách ${num(dist, 3)} · touching ${num(touching, 3)} (vòng đỏ) · reach ${num(reach, 3)} (vòng cam) · ` + (dist >= reach ? 'xa quá, bỏ qua' : dist > touching ? `ghi tiếp xúc, closingSpeed = ${num((dist - touching) * 180)}` : 'đang chạm, closingSpeed = 0') + (tip ? ' · ở đầu mút: friction = 0' : '');
+  }
+}));
+pairDemo('d-tip', { title: 'Rải hạt lên đầu một cọc đứng', height: 260, view: [-.75, -.15, .75, 1.35], length: 260,
+  cap: 'Đếm số hạt còn nằm trên đầu cọc ở cuối cảnh.',
+  controls: [{ type: 'check', key: 'tipHasFriction', label: 'Cho đầu mút có ma sát', value: true }, { key: 'wallFriction', label: 'wallFriction', min: 0, max: 1, step: .05, value: .5 }],
+  options: v => v, measure: s => { let k = 0; for (let i = 0; i < s.sand.n; i++) if (s.sand.py[i] > .7) k++; return k + ' hạt trên cọc'; },
+  scene(o) { const S = new Sand([-1, -.4], [1, 2], .045, 60, { grainContacts: false, ...o }), rnd = new Rand(3); S.setWalls([[0, 0, 0, .75], [-.65, 0, .65, 0]]); for (let k = 0; k < 9; k++) S.spawn((k - 4) * .008, 1.05 + k * .015, .04, { color: k % 4 }); return { sand: S, step() { S.step(1 / 60); S.removeBelow(-.3); } }; } });
+
+// ---- 5 · Hai hạt chạm nhau ----
+guard('d-contact', id => new Demo(id, {
+  title: 'Kéo hạt B quanh hạt A rồi xem một lần giải', height: 300,
+  controls: [{ key: 'vx', label: 'Vận tốc A, ngang', min: -3, max: 3, step: .1, value: 1.6 }, { key: 'vy', label: 'Vận tốc A, dọc', min: -3, max: 3, step: .1, value: .6 }, { key: 'friction', label: 'friction', min: 0, max: 1, step: .05, value: .25 }, { type: 'check', key: 'fixed', label: 'B đang ngủ', value: false }],
+  init(d) { d.b = [.0215, .004]; dragOn(d, p => { const l = Math.max(Math.hypot(...p), .017); d.b = [p[0] * Math.min(l, .034) / l, p[1] * Math.min(l, .034) / l]; if (l === .017) { const q = Math.hypot(...p) || 1; d.b = [p[0] / q * .017, p[1] / q * .017]; } }); },
+  draw(d, g, w, h) {
+    const V = d.values, r = .01125, v = d.view = makeView([-.045, -.032, .06, .032], 0, 0, w, h), S = new Sand([-.1, -.1], [.1, .1], r, 2, { friction: V.friction, gravity: 0 }), k = .011;
+    S.spawn(0, 0, r, { vx: V.vx, vy: V.vy }); S.spawn(d.b[0], d.b[1], r); if (V.fixed) S.still[1] = 20; S.sort(1 / 180); S.find(1 / 180);
+    const n = S.count.reduce((a, b) => a + b, 0); let c = -1; for (let s = 0; s < STRIPS; s++) if (S.count[s]) c = S.strip[s] * 12;
+    const disc = (x, y, col, name) => { g.fillStyle = K.bg3; g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.arc(v.x(x), v.y(y), r * v.s, 0, 6.3); g.fill(); g.stroke(); text(g, name, v.x(x), v.y(y) - r * v.s - 6, col, 13, 'center'); };
+    disc(0, 0, K.ac, 'A'); disc(d.b[0], d.b[1], V.fixed ? K.tx2 : K.or, V.fixed ? 'B (ngủ)' : 'B'); g.globalAlpha = .4; arrow(g, v.x(0), v.y(0), v.x(V.vx * k), v.y(V.vy * k), K.tx, 2); g.globalAlpha = 1;
+    let out = 'xa quá: không ghi tiếp xúc';
+    if (n) {
+      const a = S.a[c], b = S.b[c], nx = S.cnx[c], ny = S.cny[c], ap = (S.vx[b] - S.vx[a]) * nx + (S.vy[b] - S.vy[a]) * ny + S.gap[c]; S.solveContact(c); const mx = d.b[0] / 2, my = d.b[1] / 2;
+      g.strokeStyle = K.bd; g.lineWidth = 1; g.beginPath(); g.moveTo(v.x(mx - ny * .02), v.y(my + nx * .02)); g.lineTo(v.x(mx + ny * .02), v.y(my - nx * .02)); g.stroke();
+      for (let i = 0; i < 2; i++) arrow(g, v.x(S.px[i]), v.y(S.py[i]), v.x(S.px[i] + S.vx[i] * k), v.y(S.py[i] + S.vy[i] * k), K.gr, 3);
+      out = `approach ${num(ap)} · push ${num(S.push[c])} · drag ${num(S.drag[c])}, trần ${num(V.friction * S.push[c])} · phần nhường của A ${num(S.wa[c])}, của B ${num(S.wb[c])}` + (S.push[c] === 0 ? ' · đang rời nhau, không đẩy' : '');
+    }
+    text(g, 'xám: trước', 8, 16, K.tx2); text(g, 'xanh: sau', 8, 32, K.gr); return out;
+  }
+}));
+
+// ---- 6 · Bộ giải lặp ----
+guard('d-stack', id => new Demo(id, {
+  title: 'Một chồng hạt đứng yên trên sàn, sau từng ấy vòng giải', height: 300, cap: 'Thanh càng dài thì hạt còn rơi càng nhanh, tức là càng lún vào hạt dưới. Cả chồng phải về 0.',
+  controls: [{ key: 'count', label: 'Số hạt chồng nhau', min: 2, max: 20, step: 1, value: 8 }, { key: 'iterations', label: 'Iterations', min: 0, max: 40, step: 1, value: 8 }, { key: 'lowerGrainShare', label: 'LowerGrainShare', min: .05, max: 1, step: .05, value: .3 }],
+  draw(d, g, w, h) {
+    const V = d.values, S = new Sand([-1, -.2], [1, 3], .05, 50, { ...V, supportRule: false }), H = 1 / 180; S.setWalls([[-1, 0, 1, 0]]); for (let i = 0; i < V.count; i++) S.spawn(0, .11 + i * .1, .05); S.sort(H); S.find(H); S.solve();
+    const order = Array.from({ length: S.n }, (_, i) => i).sort((a, b) => S.py[a] - S.py[b]), q = Math.min((h - 44) / V.count, 30), base = h - 14, full = 16 * H, x0 = 60, len = w - x0 - 70; let sum = 0;
+    g.strokeStyle = K.tx2; g.lineWidth = 4; g.beginPath(); g.moveTo(8, base + 3); g.lineTo(52, base + 3); g.stroke(); text(g, 'còn rơi', x0, 14); text(g, 'trọng lực một bước con: ' + num(full, 3), w - 6, 14, K.tx2, 12, 'right');
+    order.forEach((i, k) => { const y = base - (k + .5) * q, s = Math.max(-S.vy[i], 0); sum = Math.max(sum, s); g.fillStyle = K.ac; g.beginPath(); g.arc(30, y, q * .46, 0, 6.3); g.fill(); g.fillStyle = K.bg3; g.fillRect(x0, y - q * .3, len, q * .6); g.fillStyle = s / full > .3 ? K.rd : s / full > .12 ? K.or : K.gr; g.fillRect(x0, y - q * .3, len * s / full, q * .6); if (q > 11) text(g, num(s, 3), x0 + len + 6, y + 4, K.tx2, 11); });
+    return `hạt tệ nhất còn giữ ${pct(sum / full)} tốc độ rơi của bước này`;
+  }
+}));
+const slide = (key, min, max, step, value, label = key) => ({ key, label, min, max, step, value });
+const check = (key, label, value) => ({ type: 'check', key, label, value });
+const layered = { colors: LAYERS, pick: (S, i) => S.tag[i], view: [-.95, -.7, .95, 2.2], height: 400, length: 420, scene: tankScene };
+const drained = s => { const p = s.out.map(x => pct(x / (s.total / 3))); return `đã ra: đáy ${p[0]}, giữa ${p[1]}, đỉnh ${p[2]}`; };
+pairDemo('d-iter', { ...layered, length: 150, view: [-.95, -.25, .95, 2.2], title: 'Cùng một đụn sâu, khác số vòng giải', measure: measureSquash, colors: SANDS, pick: () => 1, controls: [slide('iterations', 1, 16, 1, 2)], cap: 'Kéo iterations về 8 thì hai bên giống hệt nhau. Ít vòng thì đụn bẹp xuống và sôi, không ngủ được.' });
+
+// ---- 7 · Tách chồng lấn ----
+const squashColor = { colors: [K.ac, K.or, K.rd], pick: (S, i) => { let w = 0; const cx = S.columnOf(S.px[i]), cy = S.rowOf(S.py[i]); for (let x = Math.max(cx - 1, 0); x <= Math.min(cx + 1, S.nx - 1); x++) for (let j = S.starts[x * S.ny + Math.max(cy - 1, 0)], e = S.starts[x * S.ny + Math.min(cy + 1, S.ny - 1) + 1]; j < e && j < S.n; j++) if (j !== i) w = Math.max(w, 1 - Math.hypot(S.px[i] - S.px[j], S.py[i] - S.py[j]) / (S.r[i] + S.r[j])); return w < .1 ? 0 : w < .3 ? 1 : 2; } };
+pairDemo('d-sep', { title: 'Hai khối vỡ đè lên nhau, tô màu theo độ lún', height: 320, view: [-1.5, -.2, 1.5, 1.7], length: 200, scene: doubleScene, ...squashColor,
+  measure: s => `${measureSquash(s)}, ${s.jumps} lượt hạt nảy lên`, cap: 'Xanh: gần như không lún. Cam: lún trên 10%. Đỏ: trên 30%.', controls: [slide('separatePasses', 0, 10, 1, 5, 'SeparatePasses'), check('separationAddsSpeed', 'Cộng quãng tách vào vận tốc', true)] });
+
+// ---- 8 · Ma sát ----
+pairDemo('d-heap', { title: 'Rót cát lên sàn phẳng', height: 330, view: [-1.75, -.2, 1.75, 2.3], length: 620, scene: heapScene, measure: heapSize,
+  buttons: [['Như nước', d => d.set({ friction: 0, wallFriction: 0 })], ['Như cát ướt', d => d.set({ friction: .8 })]], controls: [slide('friction', 0, 1, .05, .6), slide('wallFriction', 0, 1, .05, .1)] });
+
+// ---- 9 · Đụn sâu ----
+pairDemo('d-deep', { ...layered, title: 'Đụn sâu, mở đáy ở giây 2,5. Màu là lớp lúc cổng mở', measure: s => s.sand.walls.length > 6 ? measureSquash(s) : drained(s),
+  options: v => ({ lowerGrainShare: v.lowerGrainShare, supportRule: v.supportRule, impactWeight: v.impactWeight, separationFavoursUpper: v.separationFavoursUpper }),
+  buttons: [['Giữa đụn trồi bướu', d => d.set({ supportRule: false })], ['Cát đứng thành cột', d => d.set({ supportRule: false, lowerGrainShare: .05 })], ['Đụn bị nén bẹp', d => d.set({ supportRule: true, lowerGrainShare: .6 })], ['Cát rơi vùi vào đụn', d => d.set({ supportRule: true, impactWeight: 0 })], ['Đỉnh ra trước giữa', d => d.set({ supportRule: true, separationFavoursUpper: true })]],
+  controls: [slide('lowerGrainShare', .05, 1, .05, .3, 'LowerGrainShare'), slide('impactWeight', 0, 30, 1, 15, 'ImpactWeight'), check('supportRule', 'Luật UnsupportedSpeed', false), check('separationFavoursUpper', 'Khi tách chồng, dời hạt trên nhiều hơn', false)] });
+guard('d-share', id => new Demo(id, {
+  title: 'Phần nhường của hạt dưới theo tốc độ rơi của nó', height: 220, controls: [slide('impact', 0, .3, .01, 0, 'Tốc độ va vào nhau'), slide('impactWeight', 0, 30, 1, 15, 'ImpactWeight'), slide('unsupportedSpeed', .1, 4, .1, 1, 'UnsupportedSpeed'), slide('lowerGrainShare', .05, 1, .05, .3, 'LowerGrainShare')],
+  draw(d, g, w, h) {
+    const V = d.values, X = f => 44 + f / 5 * (w - 60), Y = s => h - 30 - s * (h - 56); g.strokeStyle = K.bd; g.lineWidth = 1; g.beginPath(); for (const s of [0, .5, 1]) { g.moveTo(X(0), Y(s)); g.lineTo(X(5), Y(s)); } g.stroke();
+    for (const s of [0, .5, 1]) text(g, num(s, 1), 36, Y(s) + 4, K.tx2, 11, 'right'); for (let f = 0; f <= 5; f++) text(g, f, X(f), h - 12, K.tx2, 11, 'center'); text(g, 'share', 44, 14); text(g, 'fall: hạt dưới đang rơi nhanh cỡ nào', w - 12, 14, K.tx2, 12, 'right');
+    const at = f => lerp(V.lowerGrainShare, 1, saturate((f - V.impact * V.impactWeight) / V.unsupportedSpeed)); g.strokeStyle = K.ac; g.lineWidth = 3; g.beginPath(); for (let f = 0; f <= 5; f += .02) g[f ? 'lineTo' : 'moveTo'](X(f), Y(at(f))); g.stroke();
+    return `nằm yên: ${num(at(0))} · đang rơi 2: ${num(at(2))} · bắt đầu nhả khi rơi nhanh hơn ${num(V.impact * V.impactWeight)}`;
+  }
+}));
+
+// ---- 10 · Ngủ ----
+const awakeColor = { colors: [K.or, '#3d5a80'], pick: (S, i) => S.isFixed(i) ? 1 : 0 };
+pairDemo('d-sleep', { title: 'Mở lỗ giữa sàn ở giây 1,8. Cam: thức. Xanh: ngủ', height: 330, view: [-1.3, -.7, 1.3, 1.4], length: 480, scene: holeScene, ...awakeColor,
+  measure: s => `còn ${s.sand.n}/${s.total} hạt, thức ${s.sand.allAsleep ? 0 : s.sand.awake}`,
+  buttons: [['Không đánh thức', d => d.set({ wakeOnWallGone: false })], ['Ngủ quá dễ', d => d.set({ wakeOnWallGone: true, sleepSpeed: .5, sleepSteps: 3 })], ['Không cho ngủ', d => d.set({ wakeOnWallGone: true, sleep: false })], ['Đánh thức cả bàn', d => d.set({ wakeOnWallGone: true, wakeAll: true })]],
+  controls: [slide('sleepSpeed', .02, 1, .02, .1, 'SleepSpeed'), slide('sleepSteps', 1, 60, 1, 20, 'SleepSteps'), check('wakeOnWallGone', 'Mất tường thì đánh thức hạt dựa vào', false), check('sleep', 'Cho hạt ngủ', true), check('wakeAll', 'Đánh thức cả bàn', false)] });
+pairDemo('d-wake', { title: 'Rót cát, đổi số lớp được đánh thức', height: 330, view: [-1.75, -.2, 1.75, 2.3], length: 620, scene: heapScene, ...awakeColor, measure: heapSize, controls: [slide('wakeLayers', 0, 30, 1, 0, 'WakeLayers')] });
+
+// ---- 11 · Khối vỡ ----
+guard('d-crumble', id => new Demo(id, {
+  title: 'Một khối vỡ thành cát', height: 380, sim: true, cap: 'Hạt sẫm còn bị giữ (hold), hạt sáng đã rơi. Bật quay chậm để thấy khối tan từ mũi dưới lên.',
+  controls: [slide('riseSpeed', .3, 12, .1, 2.2), slide('spreadSpeed', 0, 5, .1, 1.4), slide('scatterSpeed', 0, 3, .1, .5), slide('burstShare', 0, .5, .02, .06), slide('burstSpeed', 0, 8, .5, 3), { ...check('slow', 'Quay chậm 4 lần', true), live: true }],
+  reset(d) { const S = d.S = new Sand([-2, -.4], [2, 3], .0175, 900, {}); S.setWalls([[-1.7, 0, 1.7, 0]]); crumble(S, 0, 1.5, .5, .035, 2, new Rand(7), d.values); },
+  step(d) { if (d.values.slow && d.time % 4) return; d.S.step(1 / 60); d.S.removeBelow(-.3); }, done: d => d.S.allAsleep,
+  draw(d, g, w, h) { const v = makeView([-1.75, -.2, 1.75, 2.4], 0, 0, w, h); drawWalls(g, v, d.S.walls); drawGrains(g, v, d.S, ['#1b3a8f', '#6f97ff'], (S, i) => S.hold[i] > 0 ? 0 : 1); let k = 0; for (let i = 0; i < d.S.n; i++) if (d.S.hold[i] > 0) k++; return `đang giữ ${k} · đã rơi ${d.S.n - k} · khối tan hết sau ${num(1 / d.values.riseSpeed)} s`; }
+}));
+
+// ---- 13 · Lưới ----
+guard('d-grid', id => new Demo(id, {
+  title: 'Rê chuột hoặc chạm vào một hạt để xem nó hỏi những ai', height: 340, controls: [slide('size', 1, 8, .5, 2.5, 'Cạnh ô, tính bằng bán kính lớn nhất')],
+  init(d) { const S = new Sand([-1, -.2], [1, 1.2], .03, 420, {}), rnd = new Rand(5); S.setWalls([[-.9, .5, -.9, 0], [-.9, 0, .9, 0], [.9, 0, .9, .5]]); for (let y = .1; y < .95; y += .062) for (let x = -.75; x < .8; x += .062) S.spawn(x + rnd.float(-.01, .01), y, .06 * rnd.float(.32, .5)); for (let i = 0; i < 90; i++) S.step(1 / 60); d.S = S; d.p = [.05, .2]; const at = e => { const b = d.cv.el.getBoundingClientRect(); d.p = d.view.inv(e.clientX - b.left, e.clientY - b.top); d.request(); }; d.cv.el.addEventListener('pointermove', at); d.cv.el.addEventListener('pointerdown', at); },
+  draw(d, g, w, h) {
+    const S = d.S, v = d.view = makeView([-1, -.1, 1, .85], 0, 0, w, h), c = d.values.size * .03, cell = q => Math.floor((q + 1) / c); let me = 0, best = 9; for (let i = 0; i < S.n; i++) { const q = Math.hypot(S.px[i] - d.p[0], S.py[i] - d.p[1]); if (q < best) { best = q; me = i; } }
+    const cx = cell(S.px[me]), cy = cell(S.py[me]); g.fillStyle = 'rgba(88,166,255,.14)'; g.fillRect(v.x((cx - 1) * c - 1), v.y((cy + 2) * c - 1), 3 * c * v.s, 3 * c * v.s);
+    g.strokeStyle = K.bd; g.lineWidth = 1; g.beginPath(); for (let x = -1; x <= 1; x += c) { g.moveTo(v.x(x), 0); g.lineTo(v.x(x), h); } for (let y = -1; y <= 1; y += c) { g.moveTo(0, v.y(y)); g.lineTo(w, v.y(y)); } g.stroke();
+    let asked = 0, touch = 0, missed = 0, all = 0; const where = new Map(); for (let i = 0; i < S.n; i++) { const k = cell(S.px[i]) * 999 + cell(S.py[i]); where.set(k, (where.get(k) || 0) + 1); }
+    for (const [k, n] of where) for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) all += n * (where.get(k + x * 999 + y) || 0);
+    for (let i = 0; i < S.n; i++) { const near = Math.abs(cell(S.px[i]) - cx) < 2 && Math.abs(cell(S.py[i]) - cy) < 2, hit = i !== me && Math.hypot(S.px[i] - S.px[me], S.py[i] - S.py[me]) < S.r[i] + S.r[me] + Math.min(S.r[i], S.r[me]) * .5; if (near && i !== me) asked++; if (hit) near ? touch++ : missed++; g.fillStyle = i === me ? K.or : hit ? near ? K.gr : K.rd : near ? K.ac : K.bg3; g.beginPath(); g.arc(v.x(S.px[i]), v.y(S.py[i]), S.r[i] * v.s, 0, 6.3); g.fill(); }
+    return `hạt cam hỏi ${asked} hạt, ${touch} hạt đủ gần` + (missed ? `, SÓT ${missed} hạt (đỏ)` : '') + ` · cả bàn: ${all - S.n} lượt hỏi, so từng đôi thì ${S.n * (S.n - 1)}`;
+  }
+}));
+guard('d-count', id => {
+  const root = document.getElementById(id), G = [2, 0, 2, 3, 0, 1], names = 'ABCDEF'; root.replaceChildren($('div', { class: 'demo-title', text: 'Sắp xếp đếm, từng thao tác' })); let k = 0; const body = $('div', { class: 'cells' }), note = $('div', { class: 'readout' });
+  const frames = []; const st = [0, 0, 0, 0, 0, 0], out = Array(6).fill(''); const snap = (t, hi = -1, gi = -1, oi = -1) => frames.push([[...st], [...out], t, hi, gi, oi]);
+  snap('Sáu hạt A–F và ô của chúng. Mảng cellStarts có số ô cộng 2 phần tử, bắt đầu toàn 0.'); G.forEach((c, i) => { st[c + 2]++; snap(`Đếm: hạt ${names[i]} ở ô ${c}, cộng 1 vào cellStarts[${c} + 2].`, c + 2, i); });
+  for (let i = 2, p = 0; i < 6; i++) { p += st[i]; st[i] = p; snap(`Cộng dồn: cellStarts[${i}] = ${p}.`, i); } G.forEach((c, i) => { const t = st[c + 1]++; out[t] = names[i]; snap(`Đặt: hạt ${names[i]} ở ô ${c} vào chỗ ${t}, rồi cellStarts[${c} + 1] tăng 1.`, c + 1, i, t); });
+  snap('Xong. Ô c gồm các hạt từ cellStarts[c] tới trước cellStarts[c + 1]. Ví dụ ô 2: từ 3 tới trước 5, là A và C.');
+  const row = (label, xs, hi, idx) => $('div', { class: 'cellrow' }, $('span', { text: label }), ...xs.map((x, i) => $('i', { class: i === hi ? 'hi' : '', text: String(x), title: idx ? 'chỉ số ' + i : '' })));
+  const show = () => { const f = frames[k]; body.replaceChildren(row('hạt', [...names], f[4]), row('ô của hạt', G, f[4]), row('cellStarts', f[0], f[3], true), row('đã sắp', f[1], f[5], true)); note.textContent = `${k}/${frames.length - 1} · ${f[2]}`; };
+  const bar = $('div', { class: 'ctrl' }); for (const [t, f] of [['Lùi', () => k = Math.max(k - 1, 0)], ['Tiếp', () => k = Math.min(k + 1, frames.length - 1)], ['Tới cuối', () => k = frames.length - 1], ['Về đầu', () => k = 0]]) { const b = $('button', { type: 'button', text: t }); b.addEventListener('click', () => { f(); show(); }); bar.append(b); } root.append(body, bar, note); show();
+});
+
+// ---- 15 · Dải ----
+guard('d-strips', id => new Demo(id, {
+  title: 'Bàn chơi cắt thành tám dải', height: 430, buttons: [['Tính thời điểm này', d => compute(d)]], controls: [slide('time', .5, 3, .1, 1.4, 'Thời điểm (giây) sau khi đập lần lượt'), check('odd', 'Lượt lẻ (dải 1, 3, 5, 7)', false), check('equal', 'Cắt đều theo bề rộng', false)], change: (d, key) => key === 'time' && (d.B = null),
+  draw(d, g, w, h) {
+    const v = makeView([-3.2, -2.9, 3.2, 1.6], 0, 0, w, h - 90); drawWalls(g, v, [...FUNNEL, ...GATE]); if (!d.B) { text(g, 'Bấm “Tính thời điểm này”', w / 2, h / 2 - 40, K.tx, 14, 'center'); return 'chưa tính'; }
+    const S = d.B.sand, V = d.values, counts = Array(8).fill(0), of = i => { if (V.equal) return Math.min(7, Math.floor((S.px[i] + 3.2) / .8)); let s = 0; while (s < 7 && i >= S.strip[s + 1]) s++; return s; }, turn = V.odd ? 1 : 0, awakeAt = i => !S.isFixed(i);
+    const P = ['#58a6ff', '#ffd500', '#bc8cff', '#35c81e'], colors = [...P, ...P, K.bd]; for (let i = 0; i < S.n; i++) if (awakeAt(i)) counts[of(i)]++;
+    drawGrains(g, v, S, colors, (S, i) => { const s = of(i); return awakeAt(i) && s % 2 === turn ? s >> 1 : 8; });
+    const total = counts.reduce((a, b) => a + b, 0) || 1, max = Math.max(...counts), bw = (w - 20) / 8; counts.forEach((c, s) => { const H = 52 * c / max; g.fillStyle = s % 2 === turn ? P[s >> 1] : K.bd; g.fillRect(10 + s * bw + 3, h - 18 - H, bw - 6, H); text(g, c, 10 + (s + .5) * bw, h - 4, K.tx2, 11, 'center'); });
+    return `hạt thức mỗi dải ở cột bên dưới · cả lượt phải chờ dải nặng nhất: ${pct(max / total)} việc (chia đều lý tưởng 13%)`;
+  }
+}));
+function compute(d) { const B = d.B = new Board(.045); const n = Math.round(d.values.time * 60); for (let i = 0; i < n; i++) { if (i % 12 === 0 && i / 12 < 10) B.pop(i / 12); B.step(); } B.sand.sort(0); }
+
+// ---- 17 · Vẽ ----
+guard('d-draw', id => new Demo(id, {
+  title: 'Phóng to vài chục hạt: chấm nền trước, hạt sau', height: 320, controls: [slide('backingScale', 0, 3, .1, 1.5), slide('gapShade', 0, 1, .05, .8), slide('grainScale', .5, 2, .05, 1.05), check('quads', 'Hiện ô vuông của từng hạt', false), check('mixed', 'Vẽ nền và hạt xen kẽ (sai thứ tự)', false)],
+  init(d) { const sp = .0225, S = new Sand([-.3, -.1], [.3, .3], sp / 2, 200, {}), rnd = new Rand(5); for (let y = .02; y < .16; y += sp) for (let x = -.13; x < .135; x += sp) S.spawn(x, y, sp * rnd.float(.32, .5), { color: y < .06 ? 0 : y < .11 ? 1 : 2 }); d.S = S; },
+  draw(d, g, w, h) {
+    const S = d.S, V = d.values, v = makeView([-.15, 0, .15, .17], 0, 0, w, h), rgb = [[245, 67, 63], [255, 213, 0], [31, 91, 255]], back = i => { const c = rgb[S.color[i]]; g.fillStyle = `rgb(${c.map(q => q * V.gapShade | 0)})`; g.beginPath(); g.arc(v.x(S.px[i]), v.y(S.py[i]), .01125 * V.backingScale * v.s, 0, 6.3); g.fill(); }, grain = i => { g.fillStyle = `rgb(${rgb[S.color[i]]})`; g.beginPath(); g.arc(v.x(S.px[i]), v.y(S.py[i]), S.r[i] * V.grainScale * v.s, 0, 6.3); g.fill(); };
+    if (V.mixed) for (let i = 0; i < S.n; i++) { back(i); grain(i); } else { for (let i = 0; i < S.n; i++) back(i); for (let i = 0; i < S.n; i++) grain(i); }
+    if (V.quads) { g.strokeStyle = K.tx; g.lineWidth = 1; for (let i = 0; i < S.n; i++) { const q = S.r[i] * V.grainScale * 1.05 * v.s; g.strokeRect(v.x(S.px[i]) - q, v.y(S.py[i]) - q, 2 * q, 2 * q); } }
+    return `${S.n} hạt, ${S.n * 2} chấm, một lệnh vẽ`;
+  }
+}));
+guard('d-sdf', id => new Demo(id, {
+  title: 'Một chấm tròn vẽ trên lưới điểm ảnh', height: 260, controls: [slide('radius', 1, 9, .1, 5.3, 'Bán kính, tính bằng điểm ảnh'), check('soft', 'Làm mềm mép (smoothstep)', true)],
+  draw(d, g, w, h) {
+    const N = 22, q = Math.min(w, h) / N, ox = (w - q * N) / 2, R = d.values.radius, C = N / 2 + .3; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const sdf = Math.hypot(x + .5 - C, y + .5 - C) - R; let a; if (d.values.soft) { const t = saturate(sdf + .5); a = 1 - t * t * (3 - 2 * t); } else a = sdf < 0 ? 1 : 0; g.fillStyle = K.bg; g.fillRect(ox + x * q, y * q, q - 1, q - 1); g.globalAlpha = a; g.fillStyle = K.ac; g.fillRect(ox + x * q, y * q, q - 1, q - 1); g.globalAlpha = 1; }
+    g.strokeStyle = K.or; g.lineWidth = 1.5; g.beginPath(); g.arc(ox + C * q, C * q, R * q, 0, 6.3); g.stroke(); return 'vòng cam là mép thật (sdf = 0), ô sáng là điểm ảnh được tô';
+  }
+}));
+
+// ---- Tô màu code, một lần lúc mở trang ----
+for (const pre of document.querySelectorAll('pre.cs')) {
+  const re = /(\/\/.*)|\b(for|while|if|else|return|continue|new|int|float|bool|uint|var|void|true|false|private|public|const|struct|in|out|ref|default|foreach|static|readonly)\b|\b(\d+\.?\d*f?)\b/g, s = pre.textContent, out = document.createDocumentFragment(); let at = 0, m;
+  while ((m = re.exec(s))) { out.append(s.slice(at, m.index), $('span', { class: m[1] ? 'c' : m[2] ? 'k' : 'n', text: m[0] })); at = re.lastIndex; } out.append(s.slice(at)); pre.replaceChildren(out);
+}
+document.documentElement.classList.add('js');
+</script></body></html>
