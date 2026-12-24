@@ -44,14 +44,18 @@ namespace FelixFelicis.Prototype.RoundSandSim
         private const int ParallelGrainCount = 2000;
 
         private const int Substeps = 3;
-        private const int Iterations = 5;
-        // Share of a downward push the lower grain of a stacked pair takes: higher and deep piles never come to rest.
-        private const float LowerGrainShare = 0.2f;
+        private const int Iterations = 8;
+        // Fewer and grains at the bottom of a deep pile rest pressed into each other.
+        private const int SeparatePasses = 3;
+        // Share of a downward push the lower grain of a stacked pair takes: higher and deep piles get crushed,
+        // lower and sand draining through a gap stands as a column.
+        private const float LowerGrainShare = 0.3f;
         // Faster grains would pass through each other between two steps.
         private const float MaxSpeed = 7f;
+        // Anything faster also wakes the sand around it: were waking harder than falling asleep, sand draining slowly
+        // would leave a sleeping clump hanging in the air.
         private const float SleepSpeed = 0.1f;
         private const int SleepSteps = 20;
-        private const float WakeSpeed = 0.3f;
         // Grain layers woken around moving sand: fewer and slopes freeze steeper than loose sand lies.
         private const int WakeLayers = 9;
 
@@ -235,7 +239,7 @@ namespace FelixFelicis.Prototype.RoundSandSim
                     grains = grains, stripFirstGrain = stripFirstGrain, contacts = contacts,
                     contactCounts = contactCounts, wallRadius = wallRadius
                 };
-                RunBothHalves(ref separate, isParallel);
+                for (int k = 0; k < SeparatePasses; k++) RunBothHalves(ref separate, isParallel);
                 MoveMarker.End();
             }
 
@@ -286,9 +290,9 @@ namespace FelixFelicis.Prototype.RoundSandSim
             public float friction;
             // Decided when the contact is found: a grain woken during this substep still acts as fixed until the next.
             public bool isOtherFixed;
-            // How easily each grain gives way, sideways and vertically.
-            public float2 weightA;
-            public float2 weightB;
+            // How easily each grain gives way to a push.
+            public float weightA;
+            public float weightB;
         }
 
         /// <summary>Sorts grains by cell, column after column, applies gravity and cuts the board into strips.</summary>
@@ -451,8 +455,8 @@ namespace FelixFelicis.Prototype.RoundSandSim
 
                     float distance = math.sqrt(distanceSq);
                     float2 normal = distance > 1e-6f ? offset / distance : new float2(0f, 1f);
-                    float2 weightA = 1f;
-                    float2 weightB = otherFixed ? 0f : 1f;
+                    float weightA = 1f;
+                    float weightB = otherFixed ? 0f : 1f;
                     // The pile beneath holds the lower grain in place, so it barely gives way to the grain resting on it.
                     float lowerShare = math.lerp(1f, LowerGrainShare, math.saturate(math.abs(normal.y) * 2f));
                     if (normal.y > 0f) weightA *= lowerShare;
@@ -486,29 +490,27 @@ namespace FelixFelicis.Prototype.RoundSandSim
                 for (int c = first; c < end; c++)
                 {
                     Contact contact = contacts[c];
-                    float2 weightA = contact.weightA;
-                    float2 weightB = contact.weightB;
-                    float2 weights = weightA + weightB;
+                    float weights = contact.weightA + contact.weightB;
                     RoundGrain a = grains[contact.a];
                     RoundGrain b = contact.b >= 0 ? grains[contact.b] : default;
                     float2 relative = b.velocity - a.velocity;
                     float approach = math.dot(relative, contact.normal) + math.max(contact.gap, 0f) / h;
-                    float push = math.max(contact.push - approach / math.dot(contact.normal * contact.normal, weights), 0f);
+                    float push = math.max(contact.push - approach / weights, 0f);
                     float2 impulse = contact.normal * (push - contact.push);
                     contact.push = push;
 
                     float2 tangent = new float2(-contact.normal.y, contact.normal.x);
                     float limit = contact.friction * push;
-                    float drag = math.clamp(contact.drag - math.dot(relative, tangent) / math.dot(tangent * tangent, weights),
+                    float drag = math.clamp(contact.drag - math.dot(relative, tangent) / weights,
                         -limit, limit);
                     impulse += tangent * (drag - contact.drag);
                     contact.drag = drag;
                     contacts[c] = contact;
 
-                    a.velocity -= impulse * weightA;
+                    a.velocity -= impulse * contact.weightA;
                     grains[contact.a] = a;
                     if (contact.isOtherFixed) continue;
-                    b.velocity += impulse * weightB;
+                    b.velocity += impulse * contact.weightB;
                     grains[contact.b] = b;
                 }
             }
@@ -545,7 +547,7 @@ namespace FelixFelicis.Prototype.RoundSandSim
                         }
 
                         RoundGrain mover = grains[contact.a];
-                        bool isMoving = math.lengthsq(mover.velocity) > WakeSpeed * WakeSpeed;
+                        bool isMoving = math.lengthsq(mover.velocity) > SleepSpeed * SleepSpeed;
                         int reach = math.min(isMoving ? WakeLayers : mover.wakeReach - 1, byte.MaxValue);
                         if (reach > wakeFlags[contact.b]) wakeFlags[contact.b] = (byte)reach;
                     }
@@ -605,13 +607,14 @@ namespace FelixFelicis.Prototype.RoundSandSim
                     float overlap = a.radius + b.radius - slop - distance;
                     if (overlap <= 0f || distance < 1e-6f) continue;
 
-                    float2 direction = between / distance;
-                    float weight = math.dot(direction * direction, contact.weightA + contact.weightB);
-                    float2 correction = direction * (math.min(overlap * 0.4f, a.radius * 0.2f) / weight);
-                    a.position -= correction * contact.weightA;
+                    // Both grains give way alike, unlike in the solver: favouring the upper one lifts it off the lower,
+                    // so the core of a draining pile stays put and sand from the top slides past it and leaves first.
+                    float2 correction = between / distance * math.min(overlap * 0.4f, a.radius * 0.2f);
+                    if (!contact.isOtherFixed) correction *= 0.5f;
+                    a.position -= correction;
                     grains[contact.a] = a;
                     if (contact.isOtherFixed) continue;
-                    b.position += correction * contact.weightB;
+                    b.position += correction;
                     grains[contact.b] = b;
                 }
             }

@@ -37,6 +37,9 @@ qua tham số `variants` của `pile.sh`.
 | `awake`, `fastest` | số hạt chưa ngủ, tốc độ hạt nhanh nhất | lắng lâu, cuộn thành dòng |
 | `lowAwake` | hạt chưa ngủ ở nửa dưới bàn, đọc ngay sau khi một khối vỡ | bấm khối làm đụn dưới dập dềnh |
 | `high`, `held`, `asleepHigh` | hạt còn nằm giữa các khối: tổng, còn trong khối chưa vỡ, đã ngủ | hạt kẹt ở góc, ở khe |
+| `box … wide`, `tall`, `slope mean/max` | đụn trong một ô (tham số `box`), cột rộng hai hạt; `tune.sh` đo ô khe giữa ba khối sau khi vỡ khối 7, dòng `notch` | cát trong khe dựng thành cột dốc thay vì lún phẳng |
+| `left low/mid/top` | cát trong ô chia ba lớp bằng nhau theo độ cao ở mốc đầu (tô đỏ, xanh lá, xanh dương trên ảnh); phần trăm mỗi lớp còn lại. Đúng là `low` về 0 trước, `top` cuối | hạt trên đỉnh trượt vòng xuống trước hạt ở đáy |
+| `box … asleep` | hạt ngủ trong ô khi cát còn đang chảy; phải gần 0 | cụm hạt treo lơ lửng sau khi cát dưới chảy đi |
 | `ms=… [sort find solve move]` | chi phí trung bình một bước từ mốc trước tới mốc này, tách theo chặng | chi phí lúc rơi, lúc lắng |
 | `ms mean/p95` | chi phí một bước trên cả kịch bản | so biến thể |
 | `fall / pile / drain` (`board.sh`) | chi phí một bước mean/p95/max lúc rơi, lúc dồn đụn, lúc chảy qua phễu | chi phí theo pha |

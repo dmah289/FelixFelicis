@@ -22,7 +22,7 @@ public static class PileProbe
     }
 
     // variants "a=1;b=2|c=3": serialized paths on SandBoard. pops "step:block,...". frames "150,400": steps to capture and measure.
-    public static async Task<string> Run(string dir, string name, string variants, string pops, string frames, int gateStep)
+    public static async Task<string> Run(string dir, string name, string variants, string pops, string frames, int gateStep, string box = "-")
     {
         if (!Application.isPlaying) return "NOT IN PLAY: nothing touched";
         Application.runInBackground = true;
@@ -98,7 +98,8 @@ public static class PileProbe
                 o.Append($"  ms={windowSum / windowSteps:0.00} [sort {partSums[0] / windowSteps:0.00} find {partSums[1] / windowSteps:0.00} solve {partSums[2] / windowSteps:0.00} move {partSums[3] / windowSteps:0.00}]");
                 for (int m = 0; m < 4; m++) partSums[m] = 0;
                 windowStart = times.Count;
-                o.Append($"  {i / 60f:0.0}s n={board.GrainCount}{High(sand.Grains, sand.Count, sleepSteps)} {Surface(sand.Grains, sand.Count, spacing, sleepSteps)}\n");
+                if (k == 0 && box != "-") PaintLayers(sand.Grains, sand.Count, box);
+                o.Append($"  {i / 60f:0.0}s n={board.GrainCount}{High(sand.Grains, sand.Count, sleepSteps)} {Surface(sand.Grains, sand.Count, spacing, sleepSteps)}{Box(sand.Grains, sand.Count, spacing, box)}\n");
                 board.SendMessage("LateUpdate");
                 await Task.Yield();
                 board.SendMessage("LateUpdate");
@@ -220,5 +221,78 @@ public static class PileProbe
 
         return $"slope mean={sum / angles.Count:0}° p90={angles[(int)(angles.Count * 0.9f)]:0}° max={steepest:0}° over35={100 * steep / angles.Count}% " +
                $"step={biggestStep:0.0}grains wide={angles.Count * width:0.0} awake={awake} fastest={fastest:0.00} {squashText}";
+    }
+
+    private static readonly uint[] LayerColors = { 0xFF3030E0, 0xFF30C030, 0xFFE06030 };
+    private static readonly int[] LayerSizes = new int[3];
+
+    private static bool IsInBox(in RoundGrain g, float[] r) =>
+        g.hold == 0 && g.position.x >= r[0] && g.position.x <= r[2] && g.position.y >= r[1] && g.position.y <= r[3];
+
+    // Paints the sand in the box by height in three equal layers, so the order in which they leave can be counted.
+    private static void PaintLayers(NativeArray<RoundGrain> grains, int count, string box)
+    {
+        float[] r = Array.ConvertAll(box.Split(','), s => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture));
+        var inside = new List<int>();
+        for (int i = 0; i < count; i++)
+            if (IsInBox(grains[i], r)) inside.Add(i);
+        inside.Sort((a, b) => grains[a].position.y.CompareTo(grains[b].position.y));
+        Array.Clear(LayerSizes, 0, 3);
+        for (int i = 0; i < inside.Count; i++)
+        {
+            int layer = i * 3 / inside.Count;
+            RoundGrain g = grains[inside[i]];
+            g.color = LayerColors[layer];
+            grains[inside[i]] = g;
+            LayerSizes[layer]++;
+        }
+    }
+
+    // Pile inside a box "x0,y0,x1,y1", e.g. a notch between blocks: columns two grains wide, slope between columns two apart.
+    private static string Box(NativeArray<RoundGrain> grains, int count, float spacing, string box)
+    {
+        if (box == "-") return "";
+        float[] r = Array.ConvertAll(box.Split(','), s => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture));
+        float width = spacing * 2f;
+        int bins = (int)((r[2] - r[0]) / width) + 1;
+        var top = new float[bins];
+        var filled = new int[bins];
+        int n = 0, asleep = 0;
+        float lowest = float.MaxValue, highest = float.MinValue;
+        int sleepSteps = (int)typeof(RoundSand).GetField("SleepSteps", BindingFlags.Static | BindingFlags.NonPublic).GetRawConstantValue();
+        for (int i = 0; i < count; i++)
+        {
+            RoundGrain g = grains[i];
+            float2 p = g.position;
+            if (g.hold > 0 || p.x < r[0] || p.x > r[2] || p.y < r[1] || p.y > r[3] || math.length(g.velocity) > 1f) continue;
+            n++;
+            if (g.stillSteps >= sleepSteps) asleep++;
+            int b = math.clamp((int)((p.x - r[0]) / width), 0, bins - 1);
+            top[b] = filled[b]++ == 0 ? p.y : math.max(top[b], p.y);
+            lowest = math.min(lowest, p.y);
+            highest = math.max(highest, p.y);
+        }
+
+        var left = new int[3];
+        for (int i = 0; i < count; i++)
+            if (IsInBox(grains[i], r))
+                for (int layer = 0; layer < 3; layer++)
+                    if (grains[i].color == LayerColors[layer]) left[layer]++;
+        string layers = "left low/mid/top=";
+        for (int layer = 0; layer < 3; layer++) layers += $"{100 * left[layer] / math.max(LayerSizes[layer], 1)}%" + (layer < 2 ? "/" : "");
+        if (n < 20) return $"\n    box n={n} {layers}";
+        float steepest = 0f, sum = 0f;
+        int angles = 0, wide = 0;
+        for (int b = 0; b < bins; b++)
+        {
+            if (filled[b] >= 3) wide++;
+            if (b + 2 >= bins || filled[b] < 3 || filled[b + 1] < 3 || filled[b + 2] < 3) continue;
+            float angle = math.degrees(math.atan(math.abs(top[b + 2] - top[b]) / (2f * width)));
+            sum += angle;
+            angles++;
+            steepest = math.max(steepest, angle);
+        }
+
+        return $"\n    box n={n} asleep={asleep} wide={wide * width:0.00} tall={highest - lowest:0.00} slope mean={(angles > 0 ? sum / angles : 0f):0}° max={steepest:0}° {layers}";
     }
 }
