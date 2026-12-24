@@ -46,10 +46,16 @@ namespace FelixFelicis.Prototype.RoundSandSim
         private const int Substeps = 3;
         private const int Iterations = 8;
         // Fewer and grains at the bottom of a deep pile rest pressed into each other.
-        private const int SeparatePasses = 3;
+        private const int SeparatePasses = 5;
         // Share of a downward push the lower grain of a stacked pair takes: higher and deep piles get crushed,
         // lower and sand draining through a gap stands as a column.
         private const float LowerGrainShare = 0.3f;
+        // A lower grain falling this fast rests on nothing, so it gives way fully: holding it back would pump the middle
+        // of a draining pile upward while the sides flow in under it.
+        private const float UnsupportedSpeed = 1f;
+        // How much a hit from above counts against that: lower and falling blocks bury themselves in the pile,
+        // higher and the middle bulges again.
+        private const float ImpactWeight = 15f;
         // Faster grains would pass through each other between two steps.
         private const float MaxSpeed = 7f;
         // Anything faster also wakes the sand around it: were waking harder than falling asleep, sand draining slowly
@@ -447,7 +453,15 @@ namespace FelixFelicis.Prototype.RoundSandSim
                     float weightA = 1f;
                     float weightB = otherFixed ? 0f : 1f;
                     // The pile beneath holds the lower grain in place, so it barely gives way to the grain resting on it.
-                    float lowerShare = math.lerp(1f, LowerGrainShare, math.saturate(math.abs(normal.y) * 2f));
+                    float share = LowerGrainShare;
+                    if (!otherFixed)
+                    {
+                        float fall = -(normal.y > 0f ? grain : other).velocity.y;
+                        float impact = math.abs(math.dot(grain.velocity - other.velocity, normal));
+                        share = math.lerp(share, 1f, math.saturate((fall - impact * ImpactWeight) / UnsupportedSpeed));
+                    }
+
+                    float lowerShare = math.lerp(1f, share, math.saturate(math.abs(normal.y) * 2f));
                     if (normal.y > 0f) weightA *= lowerShare;
                     else weightB *= lowerShare;
                     contacts[write++] = new Contact
@@ -598,7 +612,7 @@ namespace FelixFelicis.Prototype.RoundSandSim
 
                     // Both grains give way alike, unlike in the solver: favouring the upper one lifts it off the lower,
                     // so the core of a draining pile stays put and sand from the top slides past it and leaves first.
-                    float2 correction = between / distance * math.min(overlap * 0.4f, a.radius * 0.2f);
+                    float2 correction = between / distance * math.min(overlap * 0.8f, a.radius * 0.4f);
                     if (!contact.isOtherFixed) correction *= 0.5f;
                     a.position -= correction;
                     grains[contact.a] = a;

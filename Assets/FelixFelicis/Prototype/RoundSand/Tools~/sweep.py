@@ -1,4 +1,4 @@
-# sweep.py <dir> <name> <variants>   Shortens the two pile.sh logs of sweep.sh to a few lines per variant.
+# sweep.py <dir> <name> <variants>   Shortens the three pile.sh logs of sweep.sh to a few lines per variant.
 import re
 import sys
 
@@ -23,19 +23,20 @@ def find(pattern, text):
 
 
 notch = read_variants(f'{folder}/{name}n.log')
+funnel = read_variants(f'{folder}/{name}f.log')
 pile = read_variants(f'{folder}/{name}.log')
-if len(notch) != len(variants) or len(pile) != len(variants):
-    sys.exit(f'{len(variants)} variants asked, notch log has {len(notch)}, pile log has {len(pile)}')
+if not len(notch) == len(funnel) == len(pile) == len(variants):
+    sys.exit(f'{len(variants)} variants asked, notch log has {len(notch)}, funnel log has {len(funnel)}, pile log has {len(pile)}')
 
 for i, variant in enumerate(variants):
     print('##', variant)
     time = '-'
-    for text in notch[i]:
+    for place, text in [('notch', t) for t in notch[i]] + [('funnel', t) for t in funnel[i]]:
         if ' n=' in text and re.search(r'[\d.]+s n=', text):
             time = find(r'([\d.]+)s n=', text)
         if text.startswith('box'):
-            print(f"  notch {time}s n={find(r'n=(\d+)', text)} asleep={find(r'asleep=(\d+)', text)} tall={find(r'tall=([\d.]+)', text)}"
-                  f" slope={find(r'mean=(\d+)° max=(\d+)', text)} left={find(r'top=(.*)', text)}")
+            print(f"  {place} {time}s n={find(r'n=(\d+)', text)} asleep={find(r'asleep=(\d+)', text)} tall={find(r'tall=([\d.]+)', text)}"
+                  f" slope={find(r'mean=(\d+)° max=(\d+)', text)} left={find(r'top=(\S*)', text)} flow={find(r'sides=(.*)', text)}")
     for text in pile[i]:
         if re.search(r'[\d.]+s n=', text):
             print(f"  pile {find(r'([\d.]+)s n=', text)}s ms={find(r'ms=([\d.]+)', text)} slope={find(r'mean=(\d+)° p90=(\d+)° max=(\d+)', text)}"

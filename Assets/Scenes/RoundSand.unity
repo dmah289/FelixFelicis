@@ -809,7 +809,7 @@ MonoBehaviour:
   maxStepsPerFrame: 2
   settings:
     gravity: 16
-    friction: 0.35
+    friction: 0.25
     wallFriction: 0.1
 --- !u!1 &797513175
 GameObject:

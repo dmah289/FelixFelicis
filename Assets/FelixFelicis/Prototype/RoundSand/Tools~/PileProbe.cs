@@ -36,6 +36,7 @@ public static class PileProbe
         MethodInfo report = typeof(SandBoard).GetMethod("ReportDrainedSand", BindingFlags.Instance | BindingFlags.NonPublic);
         FieldInfo sandField = typeof(SandBoard).GetField("sand", BindingFlags.Instance | BindingFlags.NonPublic);
         var sand = (RoundSand)sandField.GetValue(board);
+        var drained = (NativeList<uint>)typeof(SandBoard).GetField("drainedColors", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(board);
         bool oldSafety = BurstCompiler.Options.EnableBurstSafetyChecks;
         BurstCompiler.Options.EnableBurstSafetyChecks = false;
         board.enabled = false;
@@ -63,6 +64,7 @@ public static class PileProbe
             float spacing = so.FindProperty("grainSpacing").floatValue;
             int sleepSteps = (int)typeof(RoundSand).GetField("SleepSteps", BindingFlags.Static | BindingFlags.NonPublic).GetRawConstantValue();
             board.Restart();
+            Flow();
             gate.SetActive(true);
             o.Append(variant + "\n");
             int k = 0, last = frameList[frameList.Length - 1], drainedAt = -1;
@@ -82,13 +84,15 @@ public static class PileProbe
                         Unity.Profiling.ProfilerRecorderOptions.CollectOnlyOnCurrentThread);
                 long start = Stopwatch.GetTimestamp();
                 step.Invoke(board, arguments);
-                report.Invoke(board, null);
+                if (box == "-") report.Invoke(board, null);
+                else drained.Clear(); // layers painted in the box are no board colour, so the board cannot count them
                 if (i > 10) times.Add((Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency);
                 for (int m = 0; m < 4; m++)
                 {
                     partSums[m] += parts[m].CurrentValue / 1e6;
                     parts[m].Dispose();
                 }
+                if (box != "-") AddFlow(sand.Grains, sand.Count, spacing, box);
                 if (gateStep > 0 && i > gateStep && drainedAt < 0 && board.GrainCount <= 5) drainedAt = i - gateStep;
                 if (k >= frameList.Length || i != frameList[k]) continue;
 
@@ -99,7 +103,7 @@ public static class PileProbe
                 for (int m = 0; m < 4; m++) partSums[m] = 0;
                 windowStart = times.Count;
                 if (k == 0 && box != "-") PaintLayers(sand.Grains, sand.Count, box);
-                o.Append($"  {i / 60f:0.0}s n={board.GrainCount}{High(sand.Grains, sand.Count, sleepSteps)} {Surface(sand.Grains, sand.Count, spacing, sleepSteps)}{Box(sand.Grains, sand.Count, spacing, box)}\n");
+                o.Append($"  {i / 60f:0.0}s n={board.GrainCount}{High(sand.Grains, sand.Count, sleepSteps)} {Surface(sand.Grains, sand.Count, spacing, sleepSteps)}{Box(sand.Grains, sand.Count, spacing, box)}{Flow()}\n");
                 board.SendMessage("LateUpdate");
                 await Task.Yield();
                 board.SendMessage("LateUpdate");
@@ -246,6 +250,59 @@ public static class PileProbe
             grains[inside[i]] = g;
             LayerSizes[layer]++;
         }
+    }
+
+    // Sums since the last measured frame, for the middle half of each row of the pile and for its two outer quarters.
+    private static readonly double[] FlowDistance = new double[2];
+    private static readonly int[] FlowSamples = new int[2];
+    private static readonly int[] FlowStuck = new int[2];
+
+    // Distance every grain in the box really moved in this step. Its last position is kept in "launch", unused once a grain is loose.
+    private static void AddFlow(NativeArray<RoundGrain> grains, int count, float spacing, string box)
+    {
+        float[] r = Array.ConvertAll(box.Split(','), s => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture));
+        float height = spacing * 2f;
+        int rows = (int)((r[3] - r[1]) / height) + 1;
+        var min = new float[rows];
+        var max = new float[rows];
+        var filled = new int[rows];
+        for (int i = 0; i < count; i++)
+        {
+            RoundGrain g = grains[i];
+            if (!IsInBox(g, r)) continue;
+            int row = (int)((g.position.y - r[1]) / height);
+            min[row] = filled[row] == 0 ? g.position.x : math.min(min[row], g.position.x);
+            max[row] = filled[row]++ == 0 ? g.position.x : math.max(max[row], g.position.x);
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            RoundGrain g = grains[i];
+            if (g.hold > 0) continue;
+            float2 last = g.launch;
+            g.launch = g.position;
+            grains[i] = g;
+            if (!IsInBox(g, r)) continue;
+            int row = (int)((g.position.y - r[1]) / height);
+            float moved = math.distance(last, g.position) * 60f;
+            if (filled[row] < 12 || moved > 8f) continue; // too narrow to have a middle; or first seen this step
+            float across = math.abs((g.position.x - min[row]) / (max[row] - min[row]) - 0.5f);
+            int part = across < 0.25f ? 0 : 1;
+            FlowDistance[part] += moved;
+            FlowSamples[part]++;
+            if (moved < 0.05f) FlowStuck[part]++;
+        }
+    }
+
+    private static string Flow()
+    {
+        double middle = FlowDistance[0] / math.max(FlowSamples[0], 1), sides = FlowDistance[1] / math.max(FlowSamples[1], 1);
+        string text = $" flow middle/sides={middle:0.00}/{sides:0.00} stuck={100 * FlowStuck[0] / math.max(FlowSamples[0], 1)}%/{100 * FlowStuck[1] / math.max(FlowSamples[1], 1)}%";
+        bool isEmpty = FlowSamples[0] == 0;
+        Array.Clear(FlowDistance, 0, 2);
+        Array.Clear(FlowSamples, 0, 2);
+        Array.Clear(FlowStuck, 0, 2);
+        return isEmpty ? "" : text;
     }
 
     // Pile inside a box "x0,y0,x1,y1", e.g. a notch between blocks: columns two grains wide, slope between columns two apart.

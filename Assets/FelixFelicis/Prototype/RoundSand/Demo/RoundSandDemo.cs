@@ -19,6 +19,9 @@ namespace FelixFelicis.Prototype.RoundSandSim.Demo
         private int[] sandLeftCounts;
         private float smoothedFrameTime;
 
+        // Phones run at 30 unless asked for more, which would hide the sand's real cost.
+        private void Awake() => Application.targetFrameRate = 60;
+
         private void OnEnable()
         {
             sandLeftCounts = new int[colorNames.Length];
