@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Text;
@@ -8,10 +6,10 @@ using System.Threading.Tasks;
 using FelixFelicis.Prototype.ParticleRendering;
 using FelixFelicis.Prototype.RoundSandSim;
 using FelixFelicis.Prototype.RoundSandSim.Demo;
+using Horcrux.Editor.Probe;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Mathematics;
-using Unity.Profiling;
 using UnityEditor;
 using UnityEngine;
 
@@ -29,7 +27,7 @@ public static class TraceProbe
         ("gate", "0:4,0:5,0:6,150:7,150:8,260:9", new[] { 120, 170, 290, 330, 480 }, 700)
     };
 
-    private static readonly string[] Parts = { "Sort", "GrainContacts", "Solve", "Move" };
+    private static readonly string[] Parts = { "RoundSand.Sort", "RoundSand.GrainContacts", "RoundSand.Solve", "RoundSand.Move" };
 
     // Writes one line per step with a hash of every grain's bytes, in order; returns the cost table.
     public static async Task<string> Run(string file, int passes)
@@ -57,6 +55,11 @@ public static class TraceProbe
         Action<int, int> count = (color, grains) => left[color] += grains;
         spout.SandLeft += count;
         var dots = new NativeArray<ParticleRenderData>(sand.Capacity * RoundSand.DotsPerGrain, Allocator.Persistent);
+        Action oneStep = () =>
+        {
+            step(1f / 60f);
+            report();
+        };
         var trace = new StringBuilder();
         var costs = new StringBuilder();
 
@@ -67,27 +70,14 @@ public static class TraceProbe
                 Array.Clear(left, 0, left.Length);
                 board.Restart();
                 gate.SetActive(true);
-                var times = new List<double>();
-                var sums = new double[Parts.Length];
+                var meter = new CostMeter(Parts);
                 for (int i = 1; i <= scenario.last; i++)
                 {
                     if (Array.IndexOf(scenario.gate, i) >= 0) gate.SetActive(!gate.activeSelf);
                     foreach (int[] pop in pops)
                         if (pop[0] == i - 1) blocks[pop[1]].Pop();
-                    var recorders = new ProfilerRecorder[Parts.Length];
-                    for (int m = 0; m < Parts.Length; m++)
-                        recorders[m] = ProfilerRecorder.StartNew(ProfilerCategory.Scripts, "RoundSand." + Parts[m], 1,
-                            ProfilerRecorderOptions.SumAllSamplesInFrame | ProfilerRecorderOptions.StartImmediately |
-                            ProfilerRecorderOptions.CollectOnlyOnCurrentThread);
-                    long start = Stopwatch.GetTimestamp();
-                    step(1f / 60f);
-                    report();
-                    if (i > 10) times.Add((Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency);
-                    for (int m = 0; m < Parts.Length; m++)
-                    {
-                        if (i > 10) sums[m] += recorders[m].CurrentValue / 1e6;
-                        recorders[m].Dispose();
-                    }
+                    if (i > 10) meter.Measure(oneStep);
+                    else oneStep();
 
                     trace.Append($"{pass} {scenario.name} {i} n={sand.Count} {(sand.Count > 0 ? Hash128.Compute(sand.Grains, 0, sand.Count) : default)}");
                     if (i % 20 == 0 && sand.Count > 0)
@@ -105,12 +95,7 @@ public static class TraceProbe
                 int total = sand.Count;
                 foreach (int grains in left) total += grains;
                 trace.Append($"{pass} {scenario.name} left={string.Join(",", left)} total={total}\n");
-                double sum = 0;
-                foreach (double t in times) sum += t;
-                times.Sort();
-                costs.Append($"{pass} {scenario.name,-9} ms mean/p95/max={sum / times.Count:0.000}/{times[(int)(times.Count * 0.95)]:0.00}/{times[times.Count - 1]:0.00}" +
-                             $" [sort {sums[0] / times.Count:0.000} find {sums[1] / times.Count:0.000} solve {sums[2] / times.Count:0.000} move {sums[3] / times.Count:0.000}]" +
-                             $" grains {total}\n");
+                costs.Append($"{pass} {scenario.name,-9} {meter} grains {total}\n");
             }
 
         dots.Dispose();
