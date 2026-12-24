@@ -10,7 +10,7 @@ cùng các lệnh này để số so được với vòng trước. Số không 
 | # | Việc | Thiếu thì |
 |---|---|---|
 | 1 | Editor mở dự án, scene `Assets/Scenes/RoundSand.unity` đang mở và đã lưu | probe không thấy `SandBoard`, hoặc Editor đứng ở hộp thoại lưu |
-| 2 | `pile.sh`, `board.sh`: đang Play. `tune.sh`: không Play (tự vào, tự thoát) | `NOT IN PLAY: nothing touched` |
+| 2 | `pile.sh`, `sweep.sh`, `board.sh`: đang Play. `tune.sh`: không Play (tự vào, tự thoát) | `NOT IN PLAY: nothing touched` |
 | 3 | Chạy từ gốc dự án, Git Bash | đường dẫn file ra sai |
 
 Kết quả và ảnh ghi vào `Logs/RoundSandProbe/` (git bỏ qua); đổi bằng biến `OUT`.
@@ -21,12 +21,17 @@ Kết quả và ảnh ghi vào `Logs/RoundSandProbe/` (git bỏ qua); đổi b�
 D="Assets/FelixFelicis/Prototype/RoundSand/Tools~"
 bash "$D/board.sh"                      # cả ván: mọi khối vỡ, mở cổng, đếm hạt theo màu
 bash "$D/pile.sh" check "-" "0:1,0:2,0:6,600:0,600:3,600:4,600:7,600:8" "70,110,180,300,599,670,710,780,1000,1500" 9999
+bash "$D/sweep.sh" s1 "-|settings.friction=0.3|settings.friction=0.35"   # nhiều biến thể trong một lượt Play: khe rồi đụn
 bash "$D/tune.sh" t1 "-" "Iterations=4" "WakeLayers=6,settings.friction=0.3"   # mỗi biến thể một lần recompile
 ```
 
 Tham số từng lệnh ở đầu file `.sh`. `pile.sh` còn ghi ảnh lưới `W_<tên>.png`: mỗi hàng một biến thể, mỗi cột một mốc.
 Hằng trong `RoundSand.cs` cần recompile nên đi qua `tune.sh`; field của `SandBoard` (`settings.*`) đổi ngay trong Play
-qua tham số `variants` của `pile.sh`.
+qua tham số `variants` của `pile.sh`, `sweep.sh`.
+
+**Dò nhiều giá trị của một hằng hay một nhánh logic** thì tạm đưa nó thành field của `RoundSandSettings`, compile một lần rồi
+`sweep.sh` mọi giá trị trong cùng một lượt Play. Chốt xong thì dựng lại từ bản git với giá trị đã chọn, không gỡ tay từng
+field tạm; rồi chạy lại `sweep.sh` và `board.sh` trên bản cuối.
 
 ## Đọc kết quả
 
@@ -37,7 +42,7 @@ qua tham số `variants` của `pile.sh`.
 | `awake`, `fastest` | số hạt chưa ngủ, tốc độ hạt nhanh nhất | lắng lâu, cuộn thành dòng |
 | `lowAwake` | hạt chưa ngủ ở nửa dưới bàn, đọc ngay sau khi một khối vỡ | bấm khối làm đụn dưới dập dềnh |
 | `high`, `held`, `asleepHigh` | hạt còn nằm giữa các khối: tổng, còn trong khối chưa vỡ, đã ngủ | hạt kẹt ở góc, ở khe |
-| `box … wide`, `tall`, `slope mean/max` | đụn trong một ô (tham số `box`), cột rộng hai hạt; `tune.sh` đo ô khe giữa ba khối sau khi vỡ khối 7, dòng `notch` | cát trong khe dựng thành cột dốc thay vì lún phẳng |
+| `box … wide`, `tall`, `slope mean/max` | đụn trong một ô (tham số `box`), cột rộng hai hạt; `sweep.sh`, `tune.sh` đo ô khe giữa ba khối sau khi vỡ khối 7, dòng `notch` | cát trong khe dựng thành cột dốc thay vì lún phẳng |
 | `left low/mid/top` | cát trong ô chia ba lớp bằng nhau theo độ cao ở mốc đầu (tô đỏ, xanh lá, xanh dương trên ảnh); phần trăm mỗi lớp còn lại. Đúng là `low` về 0 trước, `top` cuối | hạt trên đỉnh trượt vòng xuống trước hạt ở đáy |
 | `box … asleep` | hạt ngủ trong ô khi cát còn đang chảy; phải gần 0 | cụm hạt treo lơ lửng sau khi cát dưới chảy đi |
 | `ms=… [sort find solve move]` | chi phí trung bình một bước từ mốc trước tới mốc này, tách theo chặng | chi phí lúc rơi, lúc lắng |
@@ -52,7 +57,9 @@ Mốc của kịch bản đụn mặc định: bước 70–599 là ba khối đ
 
 - **Số `ms` dao động theo máy và theo Editor có focus không**: cùng code, hai lượt chênh tới 1,5 lần. So chi phí bằng hai
   lượt chạy liền nhau; số đếm (`squash`, `slope`, `awake`, hạt theo màu) thì lặp lại được.
-- **Biến thể thắng ở chi phí có thể làm hỏng phép đếm**: `tune.sh` chỉ chạy kịch bản đụn. Trước khi chọn một biến thể,
+- **Biến thể đầu tiên sau khi vào Play có `ms` cao giả** vì Burst khởi động (đã đo: 3,52 rồi 0,46 ms với cùng cấu hình).
+  Đưa bản gốc hai lần ở đầu danh sách (`"-|-|…"`), bỏ `ms` của lần đầu.
+- **Biến thể thắng ở chi phí có thể làm hỏng phép đếm**: `sweep.sh`, `tune.sh` chỉ chạy khe và đụn. Trước khi chọn một biến thể,
   chạy `board.sh` với nó.
 - **Probe gọi `SandBoard.Step`, `ReportDrainedSand` và đọc `RoundSand.SleepSteps` bằng reflection**: đổi tên các member đó
   thì sửa probe cùng lần.
