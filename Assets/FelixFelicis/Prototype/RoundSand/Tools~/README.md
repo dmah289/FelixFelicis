@@ -10,7 +10,7 @@ cùng các lệnh này để số so được với vòng trước. Số không 
 | # | Việc | Thiếu thì |
 |---|---|---|
 | 1 | Editor mở dự án, scene `Assets/Scenes/RoundSand.unity` đang mở và đã lưu | probe không thấy `SandBoard`, hoặc Editor đứng ở hộp thoại lưu |
-| 2 | `pile.sh`, `sweep.sh`, `board.sh`: đang Play. `tune.sh`: không Play (tự vào, tự thoát) | `NOT IN PLAY: nothing touched` |
+| 2 | `pile.sh`, `sweep.sh`, `board.sh`: đang Play, hoặc chạy qua `playrun.sh --cmd` (tự vào, tự thoát). `tune.sh`: không Play (tự lo) | `NOT IN PLAY: nothing touched` |
 | 3 | Chạy từ gốc dự án, Git Bash | đường dẫn file ra sai |
 
 Kết quả và ảnh ghi vào `Logs/RoundSandProbe/` (git bỏ qua); đổi bằng biến `OUT`.
@@ -19,6 +19,8 @@ Kết quả và ảnh ghi vào `Logs/RoundSandProbe/` (git bỏ qua); đổi b�
 
 ```bash
 D="Assets/FelixFelicis/Prototype/RoundSand/Tools~"
+R="Assets/Horcrux/Editor/Probe/Tools~/playrun.sh"
+bash "$R" --cmd bash "$D/sweep.sh" s1 "-|-"   # chưa Play thì đặt playrun --cmd trước bất kỳ lệnh nào dưới đây, trừ tune.sh
 bash "$D/board.sh"                      # cả ván: mọi khối vỡ, mở cổng, đếm hạt theo màu
 bash "$D/pile.sh" check "-" "0:1,0:2,0:6,600:0,600:3,600:4,600:7,600:8" "70,110,180,300,599,670,710,780,1000,1500" 9999
 bash "$D/sweep.sh" s1 "-|settings.friction=0.3|settings.friction=0.35"   # nhiều biến thể trong một lượt Play: khe, phễu, đụn
@@ -65,8 +67,3 @@ Mốc của kịch bản đụn mặc định: bước 70–599 là ba khối đ
   chạy `board.sh` với nó.
 - **Probe gọi `SandBoard.Step`, `ReportDrainedSand` và đọc `RoundSand.SleepSteps` bằng reflection**: đổi tên các member đó
   thì sửa probe cùng lần.
-
-## Mở rộng sau
-
-- Chạy qua `playrun.sh` của Horcrux (`Assets/Horcrux/docs/Editor/Probe.md`) để runner lo vào–thoát Play và giới hạn giờ,
-  thay cho `unity command script run` gọi tay.

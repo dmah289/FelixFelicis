@@ -24,9 +24,7 @@ for V in "$@"; do
   bash Assets/Horcrux/Editor/CompileCheck/Tools~/verify.sh --project . --csproj com.FelixFelicis.csproj > "$OUT/verify.log" 2>&1
   grep "verify:" "$OUT/verify.log" >> "$OUT/$NAME.txt"
   grep -q "verify: OK" "$OUT/verify.log" || continue
-  unity status --until-ready --project-path . > /dev/null
-  unity command editor.playmode start --project-path . > /dev/null; sleep 6
-  bash "$HERE/sweep.sh" "$NAME" "$PV" >> "$OUT/$NAME.txt" 2>&1
+  bash "Assets/Horcrux/Editor/Probe/Tools~/playrun.sh" --cmd bash "$HERE/sweep.sh" "$NAME" "$PV" >> "$OUT/$NAME.txt" 2>&1
   I=$((I + 1)); for W in "${NAME}n" "$NAME"; do cp "$OUT/W_$W.png" "$OUT/W_${W}_$I.png" 2> /dev/null; done
 done
 echo done >> "$OUT/$NAME.txt"
