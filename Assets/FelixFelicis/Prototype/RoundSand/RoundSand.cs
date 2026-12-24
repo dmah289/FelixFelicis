@@ -44,18 +44,16 @@ namespace FelixFelicis.Prototype.RoundSandSim
         private const int ParallelGrainCount = 2000;
 
         private const int Substeps = 3;
-        private const int Iterations = 3;
+        private const int Iterations = 5;
         // Share of a downward push the lower grain of a stacked pair takes: higher and deep piles never come to rest.
         private const float LowerGrainShare = 0.2f;
         // Faster grains would pass through each other between two steps.
-        private const float MaxSpeed = 9f;
+        private const float MaxSpeed = 7f;
         private const float SleepSpeed = 0.1f;
         private const int SleepSteps = 20;
         private const float WakeSpeed = 0.3f;
         // Grain layers woken around moving sand: fewer and slopes freeze steeper than loose sand lies.
-        private const int WakeLayers = 12;
-        // Grains both falling faster than this ignore each other: in the air, collisions would clump the cloud into strands.
-        private const float AirborneSpeed = 1.5f;
+        private const int WakeLayers = 9;
 
         private static readonly ProfilerMarker SortMarker = new("RoundSand.Sort");
         private static readonly ProfilerMarker FindMarker = new("RoundSand.GrainContacts");
@@ -444,7 +442,6 @@ namespace FelixFelicis.Prototype.RoundSandSim
                     // Two moving grains meet twice in the scan; the pair belongs to the lower index,
                     // which also keeps the other grain in this strip or the one to its right.
                     if (!otherFixed && b < a) continue;
-                    if (math.max(grain.velocity.y, other.velocity.y) < -AirborneSpeed) continue;
 
                     float2 offset = other.position - grain.position;
                     float touching = grain.radius + other.radius;

@@ -808,18 +808,9 @@ MonoBehaviour:
   stepsPerSecond: 60
   maxStepsPerFrame: 2
   settings:
-    substeps: 3
-    iterations: 3
-    friction: 0.2
-    wallFriction: 0.15
-    lowerGrainShare: 0.2
     gravity: 16
-    maxSpeed: 9
-    sleepSpeed: 0.2
-    sleepSteps: 20
-    wakeSpeed: 0.2
-    wakeLayers: 12
-    airborneSpeed: 1.5
+    friction: 0.35
+    wallFriction: 0.1
 --- !u!1 &797513175
 GameObject:
   m_ObjectHideFlags: 0

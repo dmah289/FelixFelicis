@@ -1,0 +1,60 @@
+# Đo RoundSand — kịch bản đo cho agent
+
+Code: `Assets/FelixFelicis/Prototype/RoundSand/`. Thư mục `Tools~` Unity không import, không vào build.
+
+Mỗi lời developer chê hành vi cát ứng với một số ở đây. Chỉnh hằng hay config của `RoundSand`, `SandBoard` thì chạy lại
+cùng các lệnh này để số so được với vòng trước. Số không thay chơi thử: cảm giác do developer quyết.
+
+## Trước khi chạy
+
+| # | Việc | Thiếu thì |
+|---|---|---|
+| 1 | Editor mở dự án, scene `Assets/Scenes/RoundSand.unity` đang mở và đã lưu | probe không thấy `SandBoard`, hoặc Editor đứng ở hộp thoại lưu |
+| 2 | `pile.sh`, `board.sh`: đang Play. `tune.sh`: không Play (tự vào, tự thoát) | `NOT IN PLAY: nothing touched` |
+| 3 | Chạy từ gốc dự án, Git Bash | đường dẫn file ra sai |
+
+Kết quả và ảnh ghi vào `Logs/RoundSandProbe/` (git bỏ qua); đổi bằng biến `OUT`.
+
+## Lệnh
+
+```bash
+D="Assets/FelixFelicis/Prototype/RoundSand/Tools~"
+bash "$D/board.sh"                      # cả ván: mọi khối vỡ, mở cổng, đếm hạt theo màu
+bash "$D/pile.sh" check "-" "0:1,0:2,0:6,600:0,600:3,600:4,600:7,600:8" "70,110,180,300,599,670,710,780,1000,1500" 9999
+bash "$D/tune.sh" t1 "-" "Iterations=4" "WakeLayers=6,settings.friction=0.3"   # mỗi biến thể một lần recompile
+```
+
+Tham số từng lệnh ở đầu file `.sh`. `pile.sh` còn ghi ảnh lưới `W_<tên>.png`: mỗi hàng một biến thể, mỗi cột một mốc.
+Hằng trong `RoundSand.cs` cần recompile nên đi qua `tune.sh`; field của `SandBoard` (`settings.*`) đổi ngay trong Play
+qua tham số `variants` của `pile.sh`.
+
+## Đọc kết quả
+
+| Số | Nghĩa | Lời chê nó canh |
+|---|---|---|
+| `squash p50/p95` | hạt lún vào hạt gần nhất, theo tổng hai bán kính; 0 là vừa chạm | đụn "nở ra", đàn hồi, như có lực đẩy |
+| `slope mean/p90/max`, `over35` | độ dốc mặt đụn giữa các cột rộng bốn hạt; phần trăm đoạn dốc hơn 35° | đụn dốc như cát ướt; hoặc bẹt, trơn như nước |
+| `awake`, `fastest` | số hạt chưa ngủ, tốc độ hạt nhanh nhất | lắng lâu, cuộn thành dòng |
+| `lowAwake` | hạt chưa ngủ ở nửa dưới bàn, đọc ngay sau khi một khối vỡ | bấm khối làm đụn dưới dập dềnh |
+| `high`, `held`, `asleepHigh` | hạt còn nằm giữa các khối: tổng, còn trong khối chưa vỡ, đã ngủ | hạt kẹt ở góc, ở khe |
+| `ms=… [sort find solve move]` | chi phí trung bình một bước từ mốc trước tới mốc này, tách theo chặng | chi phí lúc rơi, lúc lắng |
+| `ms mean/p95` | chi phí một bước trên cả kịch bản | so biến thể |
+| `fall / pile / drain` (`board.sh`) | chi phí một bước mean/p95/max lúc rơi, lúc dồn đụn, lúc chảy qua phễu | chi phí theo pha |
+| `drained`, `onBoard` | giây tới khi phễu hết cát; hạt còn lại trên bàn | hạt đọng trên đáy phễu |
+| `reported+onBoard=A of B`, từng `colour` | hạt đã báo qua `SandSpout.SandLeft` cộng hạt còn trên bàn so với tổng | đếm màu thiếu: `A` khác `B` hay một màu khác `expected` là hỏng |
+
+Mốc của kịch bản đụn mặc định: bước 70–599 là ba khối đầu, 670–1500 là năm khối đổ thêm lên đúng đụn đó.
+
+## Bẫy
+
+- **Số `ms` dao động theo máy và theo Editor có focus không**: cùng code, hai lượt chênh tới 1,5 lần. So chi phí bằng hai
+  lượt chạy liền nhau; số đếm (`squash`, `slope`, `awake`, hạt theo màu) thì lặp lại được.
+- **Biến thể thắng ở chi phí có thể làm hỏng phép đếm**: `tune.sh` chỉ chạy kịch bản đụn. Trước khi chọn một biến thể,
+  chạy `board.sh` với nó.
+- **Probe gọi `SandBoard.Step`, `ReportDrainedSand` và đọc `RoundSand.SleepSteps` bằng reflection**: đổi tên các member đó
+  thì sửa probe cùng lần.
+
+## Mở rộng sau
+
+- Chạy qua `playrun.sh` của Horcrux (`Assets/Horcrux/docs/Editor/Probe.md`) để runner lo vào–thoát Play và giới hạn giờ,
+  thay cho `unity command script run` gọi tay.

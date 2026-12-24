@@ -65,7 +65,7 @@ namespace FelixFelicis.Prototype.SandCompare
             { gravity = 16f, maxSpeed = 9f, packedSpeed = 2.2f, rollChance = 0.35f, landingSlide = 0.35f };
         [SerializeField] private RoundSandSettings roundSettings = new()
         {
-            gravity = 16f, friction = 0.2f, wallFriction = 0.15f
+            gravity = 16f, friction = 0.35f, wallFriction = 0.1f
         };
 
         [Header("Display")]

@@ -47,7 +47,7 @@ namespace FelixFelicis.Prototype.RoundSandSim
         [SerializeField] private int maxStepsPerFrame = 2;
         [SerializeField] private RoundSandSettings settings = new()
         {
-            gravity = 16f, friction = 0.2f, wallFriction = 0.15f
+            gravity = 16f, friction = 0.35f, wallFriction = 0.1f
         };
 
         private readonly List<SandWall> walls = new();
