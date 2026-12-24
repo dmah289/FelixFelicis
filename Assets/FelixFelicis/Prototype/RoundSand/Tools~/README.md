@@ -10,7 +10,7 @@ cùng các lệnh này để số so được với vòng trước. Số không 
 | # | Việc | Thiếu thì |
 |---|---|---|
 | 1 | Editor mở dự án, scene `Assets/Scenes/RoundSand.unity` đang mở và đã lưu | probe không thấy `SandBoard`, hoặc Editor đứng ở hộp thoại lưu |
-| 2 | `pile.sh`, `sweep.sh`, `board.sh`: đang Play, hoặc chạy qua `playrun.sh --cmd` (tự vào, tự thoát). `tune.sh`: không Play (tự lo) | `NOT IN PLAY: nothing touched` |
+| 2 | `pile.sh`, `sweep.sh`, `board.sh`, `trace.sh`, `cost.sh`: đang Play, hoặc chạy qua `playrun.sh --cmd` (tự vào, tự thoát). `tune.sh`: không Play (tự lo) | `NOT IN PLAY: nothing touched` |
 | 3 | Chạy từ gốc dự án, Git Bash | đường dẫn file ra sai |
 
 Kết quả và ảnh ghi vào `Logs/RoundSandProbe/` (git bỏ qua); đổi bằng biến `OUT`.
@@ -26,6 +26,16 @@ bash "$D/pile.sh" check "-" "0:1,0:2,0:6,600:0,600:3,600:4,600:7,600:8" "70,110,
 bash "$D/sweep.sh" s1 "-|settings.friction=0.3|settings.friction=0.35"   # nhiều biến thể trong một lượt Play: khe, phễu, đụn
 bash "$D/tune.sh" t1 "-" "Iterations=4" "WakeLayers=6,settings.friction=0.3"   # mỗi biến thể một lần recompile
 ```
+
+**Sửa code mà hành vi phải giữ nguyên** (tối ưu, dọn code) thì so từng bit, không so các số ở trên:
+
+```bash
+bash "$R" --cmd bash "$D/trace.sh" before           # trước khi sửa
+bash "$R" --cmd bash "$D/trace.sh" after before     # sau khi sửa: phải in "SAME as before"
+bash "$R" --cmd bash "$D/cost.sh"                   # phần sweep.sh không đo: vẽ, GC, bước vỡ khối, bước mở cổng, bộ nhớ
+```
+
+`trace.sh` chạy sáu kịch bản, mỗi bước ghi hash của mọi hạt theo đúng thứ tự; `DIFFERS` in bước lệch đầu tiên.
 
 Tham số từng lệnh ở đầu file `.sh`. `pile.sh` còn ghi ảnh lưới `W_<tên>.png`: mỗi hàng một biến thể, mỗi cột một mốc.
 Hằng trong `RoundSand.cs` cần recompile nên đi qua `tune.sh`; field của `SandBoard` (`settings.*`) đổi ngay trong Play
@@ -65,5 +75,9 @@ Mốc của kịch bản đụn mặc định: bước 70–599 là ba khối đ
   Đưa bản gốc hai lần ở đầu danh sách (`"-|-|…"`), bỏ `ms` của lần đầu.
 - **Biến thể thắng ở chi phí có thể làm hỏng phép đếm**: `sweep.sh`, `tune.sh` không đếm hạt theo màu, và không có ca vỡ cả bàn cùng lúc (đã gặp: đụn 3–5 khối đẹp, 10 khối đổ một lúc thì lún và mãi không ngủ, lộ ở số `pile` của `board.sh`). Trước khi chọn một biến thể,
   chạy `board.sh` với nó.
-- **Probe gọi `SandBoard.Step`, `ReportDrainedSand` và đọc `RoundSand.SleepSteps` bằng reflection**: đổi tên các member đó
+- **`trace.sh` phải là lệnh đầu tiên của lượt Play**: tắt mở cổng làm đổi thứ tự tường, lượt sau ra hash khác dù code y nguyên.
+- **Gọi hàng nghìn bước trong một khung hình làm `ms` tăng giả** (đã đo: 1 nghìn hạt từ 1,8 lên 4–18 ms) vì mỗi `Job.Run()`
+  đắt dần tới hết khung. `trace.sh` nhường khung sau mỗi hai bước; `sweep.sh`, `board.sh` thì không, nên chi phí tuyệt đối
+  lấy từ `trace.sh`.
+- **Probe gọi `SandBoard.Step`, `ReportDrainedSand`, `LateUpdate` và đọc `RoundSand.SleepSteps`, các marker `RoundSand.*` bằng tên**: đổi tên các member đó
   thì sửa probe cùng lần.

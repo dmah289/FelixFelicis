@@ -14,6 +14,8 @@ namespace FelixFelicis.Prototype.RoundSandSim
     /// </summary>
     public sealed class SandBoard : MonoBehaviour
     {
+        private const int NotDrawn = -1;
+
         [Header("Board (local space)")]
         [Tooltip("Sand is only simulated inside this box. Shown as a yellow frame when the board is selected.")]
         [SerializeField] private float2 boundsMin = new(-3.2f, -4.2f);
@@ -62,6 +64,10 @@ namespace FelixFelicis.Prototype.RoundSandSim
         private Random random = new(7);
         private float pendingTime;
         private bool areSolidsStale = true;
+        // What is on screen now: resting sand is not written and uploaded again.
+        private IInstanceWriter<ParticleRenderData> drawnWriter;
+        private float2 drawnOffset;
+        private int drawnRevision = NotDrawn;
 
         public float WallRadius => wallRadius;
         public int GrainCount => sand.Count;
@@ -121,6 +127,11 @@ namespace FelixFelicis.Prototype.RoundSandSim
             for (int i = 0; i < colors.Length; i++) packedColors[i] = ParticleRenderData.PackColor(colors[i].linear);
         }
 
+        private void OnValidate() => drawnRevision = NotDrawn;
+
+        // The graphics device may come back from a pause without its buffers.
+        private void OnApplicationPause(bool isPaused) => drawnRevision = NotDrawn;
+
         private void OnDestroy()
         {
             sand.Dispose();
@@ -146,13 +157,20 @@ namespace FelixFelicis.Prototype.RoundSandSim
         {
             IInstanceWriter<ParticleRenderData> writer = ParticleProvider.Writer;
             if (writer == null) return;
+            float2 offset = ((float3)transform.position).xy;
+            if (writer == drawnWriter && sand.Revision == drawnRevision && math.all(offset == drawnOffset)) return;
+
             int dotCount = sand.Count * RoundSand.DotsPerGrain;
-            NativeArray<ParticleRenderData> target = writer.BeginFrame(dotCount);
+            // Room for a full board from the start: growing would make new GPU buffers at every pop.
+            NativeArray<ParticleRenderData> target = writer.BeginFrame(dotCount > 0 ? sand.Capacity * RoundSand.DotsPerGrain : 0);
             if (!target.IsCreated) return;
 
-            sand.WriteRenderData(new NativeSlice<ParticleRenderData>(target, 0, dotCount), ((float3)transform.position).xy,
+            sand.WriteRenderData(new NativeSlice<ParticleRenderData>(target, 0, dotCount), offset,
                 grainSpacing * 0.5f * backingScale, gapShade, grainScale);
             writer.EndFrame(dotCount);
+            drawnWriter = writer;
+            drawnOffset = offset;
+            drawnRevision = sand.Revision;
         }
 
         private void Step(float stepTime)
